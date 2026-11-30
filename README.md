@@ -319,8 +319,8 @@ The following improvements are identified for future development iterations:
 This project was developed as an academic capstone and portfolio software engineering initiative to address real-world challenges in community maternal healthcare administration.
 
 - **Project Lead / Developer**: [Glaiza Kaye Valcorza](mailto:kayetvalcorza@gmail.com)
-- **Program / Department**: Information Technology / Computer Studies
-- **Institution**: [University / Academic Institution Name]
+- **Program / Department**: Information Technolog
+- **Institution**: University of Science and Technology of Southern Philippines - Villanueva 
 - **Academic Year**: 2026
 - **Repository**: [GitHub Repository](https://github.com/01100111k/LCMS)
 
