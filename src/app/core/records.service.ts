@@ -56,7 +56,11 @@ export interface DeliveryRecord {
   patientName: string;
   admissionDateTime: string; // YYYY-MM-DDTHH:mm
   deliveryDateTime: string; // YYYY-MM-DDTHH:mm
-  deliveryType: 'Normal Spontaneous Vaginal Delivery (NSVD)' | 'Assisted Vaginal Delivery' | 'Emergency Transfer';
+  deliveryType:
+    | 'Normal Spontaneous Vaginal Delivery (NSVD)'
+    | 'Assisted Vaginal Delivery'
+    | 'Emergency Cesarean Section'
+    | 'Emergency Transfer';
   gravidaPara?: string; // e.g. "G2P1"
   gestationalAgeAtDelivery: string; // e.g. "39 weeks"
   onsetOfLabor?: string;
@@ -266,13 +270,25 @@ export class RecordsService {
 
   async updatePrenatal(id: string, record: Partial<PrenatalRecord>): Promise<void> {
     try {
-      await updateDoc(doc(db, 'prenatal_records', id), {
-        ...record,
-        updatedAt: serverTimestamp(),
-      });
+      const cleanData: any = {};
+      for (const [key, value] of Object.entries(record)) {
+        if (value !== undefined) {
+          cleanData[key] = value;
+        }
+      }
+      cleanData.updatedAt = serverTimestamp();
+
+      await updateDoc(doc(db, 'prenatal_records', id), cleanData);
+
+      const role = (this.getCurrentRole() === 'admin' ? 'admin' : 'midwife') as 'admin' | 'midwife';
+      const actorName =
+        this.auth.userFullName() ||
+        auth.currentUser?.displayName ||
+        (role === 'admin' ? 'Administrator' : record.attendingMidwife || 'Midwife');
+
       this.activityLog.logActivity({
-        userName: record.attendingMidwife || 'Midwife',
-        userRole: 'midwife',
+        userName: actorName,
+        userRole: role,
         targetRecordId: id,
         activity: `Maternal care record updated (Prenatal: ${record.patientName || id})`,
       }).catch(() => undefined);
@@ -424,13 +440,25 @@ export class RecordsService {
 
   async updateDelivery(id: string, record: Partial<DeliveryRecord>): Promise<void> {
     try {
-      await updateDoc(doc(db, 'delivery_records', id), {
-        ...record,
-        updatedAt: serverTimestamp(),
-      });
+      const cleanData: any = {};
+      for (const [key, value] of Object.entries(record)) {
+        if (value !== undefined) {
+          cleanData[key] = value;
+        }
+      }
+      cleanData.updatedAt = serverTimestamp();
+
+      await updateDoc(doc(db, 'delivery_records', id), cleanData);
+
+      const role = (this.getCurrentRole() === 'admin' ? 'admin' : 'midwife') as 'admin' | 'midwife';
+      const actorName =
+        this.auth.userFullName() ||
+        auth.currentUser?.displayName ||
+        (role === 'admin' ? 'Administrator' : record.attendingMidwife || 'Midwife');
+
       this.activityLog.logActivity({
-        userName: record.attendingMidwife || 'Midwife',
-        userRole: 'midwife',
+        userName: actorName,
+        userRole: role,
         targetRecordId: id,
         activity: `Maternal care record updated (Delivery: ${record.patientName || id})`,
       }).catch(() => undefined);
@@ -521,13 +549,25 @@ export class RecordsService {
 
   async updatePostpartum(id: string, record: Partial<PostpartumRecord>): Promise<void> {
     try {
-      await updateDoc(doc(db, 'postpartum_records', id), {
-        ...record,
-        updatedAt: serverTimestamp(),
-      });
+      const cleanData: any = {};
+      for (const [key, value] of Object.entries(record)) {
+        if (value !== undefined) {
+          cleanData[key] = value;
+        }
+      }
+      cleanData.updatedAt = serverTimestamp();
+
+      await updateDoc(doc(db, 'postpartum_records', id), cleanData);
+
+      const role = (this.getCurrentRole() === 'admin' ? 'admin' : 'midwife') as 'admin' | 'midwife';
+      const actorName =
+        this.auth.userFullName() ||
+        auth.currentUser?.displayName ||
+        (role === 'admin' ? 'Administrator' : record.attendingMidwife || 'Midwife');
+
       this.activityLog.logActivity({
-        userName: record.attendingMidwife || 'Midwife',
-        userRole: 'midwife',
+        userName: actorName,
+        userRole: role,
         targetRecordId: id,
         activity: `Maternal care record updated (Postpartum: ${record.patientName || id})`,
       }).catch(() => undefined);

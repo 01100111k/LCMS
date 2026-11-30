@@ -17,10 +17,6 @@ import { Role } from '../../core/auth.service';
           <h2>Pending Approvals</h2>
           <p class="dir-sub">Review credential applications, inspect proof of identity, and authorize access</p>
         </div>
-        <div class="head-stat-pill">
-          <span class="stat-count">{{ adminSvc.pendingCount() }}</span>
-          <span>Awaiting Verification</span>
-        </div>
       </div>
 
       <!-- Tab filter -->
@@ -32,9 +28,6 @@ import { Role } from '../../core/auth.service';
           (click)="activeFilter.set('pending')"
         >
           Pending Review
-          @if (adminSvc.pendingCount() > 0) {
-            <span class="tab-badge">{{ adminSvc.pendingCount() }}</span>
-          }
         </button>
         <button
           type="button"
@@ -67,9 +60,6 @@ import { Role } from '../../core/auth.service';
           (click)="switchToRepairTab()"
         >
           Database Integrity & Sync
-          @if (missingRecordsCount() > 0) {
-            <span class="tab-badge" style="background: #dc2626; color: white;">{{ missingRecordsCount() }}</span>
-          }
         </button>
       </div>
 

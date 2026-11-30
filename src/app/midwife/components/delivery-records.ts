@@ -54,6 +54,7 @@ import { DeliveryRecord, RecordsService } from '../../core/records.service';
             <option value="All">All Delivery Types</option>
             <option value="Normal Spontaneous Vaginal Delivery (NSVD)">NSVD (Normal)</option>
             <option value="Assisted Vaginal Delivery">Assisted Vaginal</option>
+            <option value="Emergency Cesarean Section">Emergency Cesarean Section</option>
             <option value="Emergency Transfer">Hospital Transfer</option>
           </select>
 
@@ -138,6 +139,12 @@ import { DeliveryRecord, RecordsService } from '../../core/records.service';
                       <button type="button" class="btn-row-action" (click)="viewRecord(r)" title="View Birth Registry">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
                       </button>
+                      <button type="button" class="btn-row-action btn-edit" (click)="openEditModal(r)" title="Edit Record">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                          <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                          <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                        </svg>
+                      </button>
                       <button type="button" class="btn-row-action btn-archive" (click)="confirmArchive(r)" title="Archive Delivery Record">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                           <polyline points="21 8 21 21 3 21 3 8"/>
@@ -165,8 +172,8 @@ import { DeliveryRecord, RecordsService } from '../../core/records.service';
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
                 </div>
                 <div>
-                  <h2>Register Labor & Delivery Record</h2>
-                  <p class="modal-subtitle">Record delivery details, newborn parameters, and EINC clinical execution.</p>
+                  <h2>{{ editingRecordId() ? 'Edit Labor & Delivery Record' : 'Register Labor & Delivery Record' }}</h2>
+                  <p class="modal-subtitle">{{ editingRecordId() ? 'Update delivery details, newborn parameters, and EINC clinical execution.' : 'Record delivery details, newborn parameters, and EINC clinical execution.' }}</p>
                 </div>
               </div>
               <button type="button" class="btn-close-modal" (click)="closeAddModal()" title="Close dialog">✕</button>
@@ -231,6 +238,9 @@ import { DeliveryRecord, RecordsService } from '../../core/records.service';
                         @for (p of patients(); track p.id) {
                           <option [value]="p.id">{{ p.fullName }} ({{ p.status || 'Active' }})</option>
                         }
+                        @if (editingRecordId() && !selectedPatientObj()) {
+                          <option [value]="formPatientId">Selected Mother</option>
+                        }
                       </select>
                     </div>
 
@@ -251,6 +261,7 @@ import { DeliveryRecord, RecordsService } from '../../core/records.service';
                       <select [(ngModel)]="formDeliveryType" name="formDeliveryType" required>
                         <option value="Normal Spontaneous Vaginal Delivery (NSVD)">Normal Spontaneous Vaginal Delivery (NSVD)</option>
                         <option value="Assisted Vaginal Delivery">Assisted Vaginal Delivery</option>
+                        <option value="Emergency Cesarean Section">Emergency Cesarean Section</option>
                         <option value="Emergency Transfer">Emergency Transfer to Hospital</option>
                       </select>
                     </div>
@@ -533,7 +544,7 @@ import { DeliveryRecord, RecordsService } from '../../core/records.service';
                   </button>
                 } @else {
                   <button type="button" class="btn-submit" (click)="submitDeliveryRecord()" [disabled]="saving()">
-                    {{ saving() ? 'Registering Delivery...' : 'Save Delivery Record' }}
+                    {{ saving() ? 'Saving Record...' : (editingRecordId() ? 'Update Delivery Record' : 'Save Delivery Record') }}
                   </button>
                 }
               </div>
@@ -621,8 +632,15 @@ import { DeliveryRecord, RecordsService } from '../../core/records.service';
                 </div>
               </div>
 
-              <div class="modal-footer" style="margin-top: 18px;">
+              <div class="modal-footer" style="margin-top: 18px; display: flex; justify-content: space-between; align-items: center;">
                 <button type="button" class="btn-cancel" (click)="viewingRecord.set(null)">Close</button>
+                <button type="button" class="btn-primary-action" (click)="openEditModal(r); viewingRecord.set(null)" style="gap: 6px; padding: 7px 14px; font-size: 0.85rem;">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width: 15px; height: 15px;">
+                    <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                    <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                  </svg>
+                  Edit Record
+                </button>
               </div>
             </div>
           </div>
@@ -975,6 +993,18 @@ import { DeliveryRecord, RecordsService } from '../../core/records.service';
 
     .btn-row-action:hover { background: #ede6f7; }
 
+    .btn-row-action.btn-edit {
+      color: #692996;
+      border-color: #e9d5ff;
+      background: #faf5ff;
+    }
+
+    .btn-row-action.btn-edit:hover {
+      background: #f3e8ff;
+      border-color: #9333ea;
+      color: #4a156b;
+    }
+
     .btn-row-action.btn-archive {
       color: #4a2179;
       border-color: #dfd2f5;
@@ -998,7 +1028,7 @@ import { DeliveryRecord, RecordsService } from '../../core/records.service';
 
     /* Modal Confirmation Dialog */
     .modal-confirm-card {
-      max-width: 480px;
+      max-width: 500px;
       width: 100%;
       border-radius: 18px;
       overflow: hidden;
@@ -1047,32 +1077,56 @@ import { DeliveryRecord, RecordsService } from '../../core/records.service';
     }
 
     .confirm-modal-body {
-      padding: 22px 24px;
-      font-size: 14.5px;
+      padding: 22px 24px !important;
+      font-size: 14px;
       line-height: 1.55;
       color: #35254d;
+      text-align: left !important;
+      align-items: stretch !important;
+      gap: 16px !important;
+    }
+
+    .confirm-modal-body p {
+      margin: 0;
     }
 
     .confirm-record-preview {
+      width: 100%;
+      box-sizing: border-box;
       display: flex;
       flex-direction: column;
-      gap: 8px;
-      margin-top: 14px;
-      padding: 12px 14px;
-      background: #fdfcff;
-      border: 1px solid #ede3f7;
+      gap: 10px;
+      margin-top: 0;
+      padding: 14px 16px;
+      background: #faf7fe;
+      border: 1px solid #e9ddf8;
       border-radius: 12px;
     }
 
     .preview-chip {
       display: flex;
       justify-content: space-between;
-      font-size: 12.5px;
-      color: #55476d;
+      align-items: baseline;
+      gap: 20px;
+      font-size: 13px;
+      color: #6b5b84;
+      padding-bottom: 8px;
+      border-bottom: 1px dashed #ece2f8;
+    }
+
+    .preview-chip:last-child {
+      padding-bottom: 0;
+      border-bottom: none;
+    }
+
+    .preview-chip span {
+      flex-shrink: 0;
     }
 
     .preview-chip strong {
       color: #271242;
+      text-align: right;
+      font-weight: 600;
     }
 
     .confirm-modal-footer {
@@ -1920,6 +1974,7 @@ export class DeliveryRecords implements OnInit {
   // Modals
   readonly showAddModal = signal(false);
   readonly viewingRecord = signal<DeliveryRecord | null>(null);
+  readonly editingRecordId = signal<string | null>(null);
 
   // Wizard State
   readonly currentStep = signal(1);
@@ -1941,8 +1996,11 @@ export class DeliveryRecords implements OnInit {
   formPatientId = '';
   formDeliveryDateTime = new Date().toISOString().slice(0, 16);
   formAdmissionDateTime = new Date().toISOString().slice(0, 16);
-  formDeliveryType: 'Normal Spontaneous Vaginal Delivery (NSVD)' | 'Assisted Vaginal Delivery' | 'Emergency Transfer' =
-    'Normal Spontaneous Vaginal Delivery (NSVD)';
+  formDeliveryType:
+    | 'Normal Spontaneous Vaginal Delivery (NSVD)'
+    | 'Assisted Vaginal Delivery'
+    | 'Emergency Cesarean Section'
+    | 'Emergency Transfer' = 'Normal Spontaneous Vaginal Delivery (NSVD)';
   formGaAtDelivery = '39 weeks';
   formGravidaPara = 'G1P1';
   formRuptureMembranes = 'Spontaneous - Clear amniotic fluid';
@@ -2105,16 +2163,82 @@ export class DeliveryRecords implements OnInit {
   }
 
   openAddModal(): void {
+    this.editingRecordId.set(null);
     this.refreshAttendingMidwife();
     this.currentStep.set(1);
     this.stepError.set('');
+    this.formPatientId = '';
     this.formDeliveryDateTime = new Date().toISOString().slice(0, 16);
     this.formAdmissionDateTime = new Date().toISOString().slice(0, 16);
+    this.formDeliveryType = 'Normal Spontaneous Vaginal Delivery (NSVD)';
+    this.formGaAtDelivery = '39 weeks';
+    this.formGravidaPara = 'G1P1';
+    this.formRuptureMembranes = 'Spontaneous - Clear amniotic fluid';
+    this.formPerineumStatus = 'Intact';
+    this.formBloodLossMl = 250;
+    this.formPlacentaStatus = 'Complete & intact';
+    this.formMaternalComplications = 'None / Normal postpartum recovery';
+    this.formBabySex = 'Female';
+    this.formBirthWeightGrams = 3150;
+    this.formBirthLengthCm = 49.5;
+    this.formHeadCircumferenceCm = 34;
+    this.formChestCircumferenceCm = 33;
+    this.formApgar1Min = 9;
+    this.formApgar5Min = 10;
+    this.formEincDrying = true;
+    this.formEincSkin = true;
+    this.formEincClamping = true;
+    this.formEincFeeding = true;
+    this.formVitaminK = true;
+    this.formEyeProphylaxis = true;
+    this.formHepatitisB = true;
+    this.formBcg = true;
+    this.formAssistantMidwife = '';
+    this.formNewbornNotes = '';
+    this.showAddModal.set(true);
+  }
+
+  openEditModal(r: DeliveryRecord): void {
+    this.editingRecordId.set(r.id || null);
+    this.formPatientId = r.patientId || '';
+    this.formDeliveryDateTime = r.deliveryDateTime || new Date().toISOString().slice(0, 16);
+    this.formAdmissionDateTime = r.admissionDateTime || new Date().toISOString().slice(0, 16);
+    this.formDeliveryType = r.deliveryType || 'Normal Spontaneous Vaginal Delivery (NSVD)';
+    this.formGaAtDelivery = r.gestationalAgeAtDelivery || '39 weeks';
+    this.formGravidaPara = r.gravidaPara || 'G1P1';
+    this.formRuptureMembranes = r.ruptureOfMembranes || 'Spontaneous - Clear amniotic fluid';
+    this.formPerineumStatus = r.perineumStatus || 'Intact';
+    this.formBloodLossMl = r.estimatedBloodLossMl ?? 250;
+    this.formPlacentaStatus = r.placentaStatus || 'Complete & intact';
+    this.formMaternalComplications = r.maternalComplications || 'None / Normal postpartum recovery';
+    this.formBabySex = r.babySex || 'Female';
+    this.formBirthWeightGrams = r.birthWeightGrams ?? 3150;
+    this.formBirthLengthCm = r.birthLengthCm ?? 49.5;
+    this.formHeadCircumferenceCm = r.headCircumferenceCm ?? 34;
+    this.formChestCircumferenceCm = r.chestCircumferenceCm ?? 33;
+    this.formApgar1Min = r.apgar1Min ?? 9;
+    this.formApgar5Min = r.apgar5Min ?? 10;
+    this.formEincDrying = r.eincImmediateDrying ?? true;
+    this.formEincSkin = r.eincSkinToSkin ?? true;
+    this.formEincClamping = r.eincDelayedCordClamping ?? true;
+    this.formEincFeeding = r.eincEarlyBreastfeeding ?? true;
+    this.formVitaminK = r.vitaminKGiven ?? true;
+    this.formEyeProphylaxis = r.eyeProphylaxisGiven ?? true;
+    this.formHepatitisB = r.hepatitisBGiven ?? true;
+    this.formBcg = r.bcgGiven ?? true;
+    this.formMidwife = r.attendingMidwife || '';
+    this.formAssistantMidwife = r.assistantMidwife || '';
+    this.formNewbornNotes = r.newbornNotes || '';
+    this.currentStep.set(1);
+    this.stepError.set('');
     this.showAddModal.set(true);
   }
 
   closeAddModal(): void {
     this.showAddModal.set(false);
+    this.editingRecordId.set(null);
+    this.currentStep.set(1);
+    this.stepError.set('');
   }
 
   viewRecord(r: DeliveryRecord): void {
@@ -2129,45 +2253,89 @@ export class DeliveryRecords implements OnInit {
     }
 
     const patient = this.patients().find((p) => p.id === this.formPatientId);
-    if (!patient) return;
+    const existingRec = this.records().find((r) => r.id === this.editingRecordId());
+    const patientName = patient?.fullName || existingRec?.patientName || this.viewingRecord()?.patientName || 'Mother';
 
     this.saving.set(true);
     try {
-      await this.recordsSvc.addDelivery({
-        patientId: patient.id,
-        patientName: patient.fullName,
-        deliveryDateTime: this.formDeliveryDateTime,
-        admissionDateTime: this.formAdmissionDateTime,
-        deliveryType: this.formDeliveryType,
-        gestationalAgeAtDelivery: this.formGaAtDelivery,
-        gravidaPara: this.formGravidaPara,
-        ruptureOfMembranes: this.formRuptureMembranes,
-        perineumStatus: this.formPerineumStatus,
-        placentaStatus: this.formPlacentaStatus,
-        estimatedBloodLossMl: Number(this.formBloodLossMl) || 250,
-        maternalComplications: this.formMaternalComplications,
-        babySex: this.formBabySex,
-        birthWeightGrams: Number(this.formBirthWeightGrams) || 3000,
-        birthLengthCm: Number(this.formBirthLengthCm) || 50,
-        headCircumferenceCm: Number(this.formHeadCircumferenceCm) || 34,
-        chestCircumferenceCm: Number(this.formChestCircumferenceCm) || 33,
-        apgar1Min: Number(this.formApgar1Min) || 9,
-        apgar5Min: Number(this.formApgar5Min) || 10,
-        eincImmediateDrying: this.formEincDrying,
-        eincSkinToSkin: this.formEincSkin,
-        eincDelayedCordClamping: this.formEincClamping,
-        eincEarlyBreastfeeding: this.formEincFeeding,
-        vitaminKGiven: this.formVitaminK,
-        eyeProphylaxisGiven: this.formEyeProphylaxis,
-        hepatitisBGiven: this.formHepatitisB,
-        bcgGiven: this.formBcg,
-        attendingMidwife: this.formMidwife,
-        assistantMidwife: this.formAssistantMidwife,
-        newbornNotes: this.formNewbornNotes,
-      });
+      const editId = this.editingRecordId();
+      if (editId) {
+        await this.recordsSvc.updateDelivery(editId, {
+          patientId: this.formPatientId,
+          patientName,
+          deliveryDateTime: this.formDeliveryDateTime,
+          admissionDateTime: this.formAdmissionDateTime,
+          deliveryType: this.formDeliveryType,
+          gestationalAgeAtDelivery: this.formGaAtDelivery,
+          gravidaPara: this.formGravidaPara,
+          ruptureOfMembranes: this.formRuptureMembranes,
+          perineumStatus: this.formPerineumStatus,
+          placentaStatus: this.formPlacentaStatus,
+          estimatedBloodLossMl: Number(this.formBloodLossMl) || 250,
+          maternalComplications: this.formMaternalComplications,
+          babySex: this.formBabySex,
+          birthWeightGrams: Number(this.formBirthWeightGrams) || 3000,
+          birthLengthCm: Number(this.formBirthLengthCm) || 50,
+          headCircumferenceCm: Number(this.formHeadCircumferenceCm) || 34,
+          chestCircumferenceCm: Number(this.formChestCircumferenceCm) || 33,
+          apgar1Min: Number(this.formApgar1Min) || 9,
+          apgar5Min: Number(this.formApgar5Min) || 10,
+          eincImmediateDrying: this.formEincDrying,
+          eincSkinToSkin: this.formEincSkin,
+          eincDelayedCordClamping: this.formEincClamping,
+          eincEarlyBreastfeeding: this.formEincFeeding,
+          vitaminKGiven: this.formVitaminK,
+          eyeProphylaxisGiven: this.formEyeProphylaxis,
+          hepatitisBGiven: this.formHepatitisB,
+          bcgGiven: this.formBcg,
+          attendingMidwife: this.formMidwife,
+          assistantMidwife: this.formAssistantMidwife,
+          newbornNotes: this.formNewbornNotes,
+        });
 
-      this.closeAddModal();
-      this.triggerToast('Birth & delivery record logged successfully! Patient status updated to Postpartum.');
+        this.closeAddModal();
+        this.triggerToast('Labor & delivery record updated successfully!');
+      } else {
+        await this.recordsSvc.addDelivery({
+          patientId: patient!.id,
+          patientName: patient!.fullName,
+          deliveryDateTime: this.formDeliveryDateTime,
+          admissionDateTime: this.formAdmissionDateTime,
+          deliveryType: this.formDeliveryType,
+          gestationalAgeAtDelivery: this.formGaAtDelivery,
+          gravidaPara: this.formGravidaPara,
+          ruptureOfMembranes: this.formRuptureMembranes,
+          perineumStatus: this.formPerineumStatus,
+          placentaStatus: this.formPlacentaStatus,
+          estimatedBloodLossMl: Number(this.formBloodLossMl) || 250,
+          maternalComplications: this.formMaternalComplications,
+          babySex: this.formBabySex,
+          birthWeightGrams: Number(this.formBirthWeightGrams) || 3000,
+          birthLengthCm: Number(this.formBirthLengthCm) || 50,
+          headCircumferenceCm: Number(this.formHeadCircumferenceCm) || 34,
+          chestCircumferenceCm: Number(this.formChestCircumferenceCm) || 33,
+          apgar1Min: Number(this.formApgar1Min) || 9,
+          apgar5Min: Number(this.formApgar5Min) || 10,
+          eincImmediateDrying: this.formEincDrying,
+          eincSkinToSkin: this.formEincSkin,
+          eincDelayedCordClamping: this.formEincClamping,
+          eincEarlyBreastfeeding: this.formEincFeeding,
+          vitaminKGiven: this.formVitaminK,
+          eyeProphylaxisGiven: this.formEyeProphylaxis,
+          hepatitisBGiven: this.formHepatitisB,
+          bcgGiven: this.formBcg,
+          attendingMidwife: this.formMidwife,
+          assistantMidwife: this.formAssistantMidwife,
+          newbornNotes: this.formNewbornNotes,
+          // Preserve the patient's assigned midwife so admin-created records remain
+          // visible to the correct midwife and are not attributed to the admin's UID.
+          assignedMidwifeId: patient?.assignedMidwifeId || (patient as any)?.midwifeId || null,
+          midwifeId: patient?.assignedMidwifeId || (patient as any)?.midwifeId || null,
+        });
+
+        this.closeAddModal();
+        this.triggerToast('Birth & delivery record logged successfully! Patient status updated to Postpartum.');
+      }
       await this.loadAll();
     } catch {
       alert('Failed to save delivery record. Please try again.');

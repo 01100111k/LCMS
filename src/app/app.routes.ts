@@ -44,6 +44,11 @@ export const routes: Routes = [
       { path: '', component: AdminOverview, title: 'Dashboard · Admin Portal' },
       { path: 'midwives', component: AdminMidwives, title: 'Midwives · Admin Portal' },
       { path: 'patients', component: AdminPatients, title: 'Patients · Admin Portal' },
+      // Patient Records — reuse the midwife record components (RecordsService already returns
+      // all records facility-wide when the signed-in user has the 'admin' role).
+      { path: 'records/prenatal', component: PrenatalRecords, title: 'Prenatal Records · Admin Portal' },
+      { path: 'records/delivery', component: DeliveryRecords, title: 'Delivery Records · Admin Portal' },
+      { path: 'records/postpartum', component: PostpartumRecords, title: 'Postpartum Records · Admin Portal' },
       { path: 'pending-approvals', component: AdminPendingApprovals, title: 'Pending Approvals · Admin Portal' },
       { path: 'activity-logs', component: AdminActivityLogs, title: 'Activity Logs · Admin Portal' },
       { path: 'archives', component: AdminArchives, title: 'Archives · Admin Portal' },

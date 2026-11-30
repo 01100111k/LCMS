@@ -94,19 +94,20 @@ import { SystemUser, parseTimestamp } from '../models/admin.models';
                   <span class="client-count-pill">{{ getClientCount(mw.id) }} active mothers</span>
                 </td>
                 <td style="text-align: right;">
-                  <div class="action-btn-group">
-                    <button type="button" class="btn-pill-action" (click)="viewMidwife(mw)">
-                      👁 Profile
+                  <div class="row-actions">
+                    <button type="button" class="btn-view" (click)="viewMidwife(mw)">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                      <span>View</span>
                     </button>
                     <button
                       type="button"
-                      class="btn-pill-action"
-                      [class.btn-toggle-off]="mw.status !== 'inactive'"
-                      (click)="adminSvc.toggleUserStatus(mw)"
+                      class="btn-edit-row"
+                      (click)="promptDeactivateMidwife(mw)"
                     >
-                      {{ mw.status === 'inactive' ? 'Activate' : 'Deactivate' }}
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>
+                      <span>{{ mw.status === 'inactive' ? 'Activate' : 'Deactivate' }}</span>
                     </button>
-                    <button type="button" class="btn-pill-action btn-archive" (click)="archiveMidwife(mw)">
+                    <button type="button" class="btn-archive-row" (click)="archiveMidwife(mw)">
                       Archive
                     </button>
                   </div>
@@ -126,41 +127,62 @@ import { SystemUser, parseTimestamp } from '../models/admin.models';
       <!-- Add Midwife Modal -->
       @if (showAddModal()) {
         <div class="modal-backdrop" (click)="!savingMidwife() && showAddModal.set(false)">
-          <div class="modal-card modal-sm" (click)="$event.stopPropagation()">
-            <div class="modal-head">
-              <h3>Register Licensed Midwife</h3>
-              <button type="button" class="btn-close-modal" [disabled]="savingMidwife()" (click)="showAddModal.set(false)">&times;</button>
+          <div class="modal-card modal-register" (click)="$event.stopPropagation()">
+            <div class="modal-head register-modal-head">
+              <div class="register-head-left">
+                <div class="register-head-icon">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+                    <circle cx="8.5" cy="7" r="4"/>
+                    <line x1="20" y1="8" x2="20" y2="14"/>
+                    <line x1="23" y1="11" x2="17" y2="11"/>
+                  </svg>
+                </div>
+                <div>
+                  <h3>Register Licensed Midwife</h3>
+                  <p class="register-head-sub">Create an active birth attendant account with immediate portal access.</p>
+                </div>
+              </div>
+              <button type="button" class="btn-close-modal" [disabled]="savingMidwife()" (click)="showAddModal.set(false)" aria-label="Close">&times;</button>
             </div>
-            <form (ngSubmit)="saveMidwife()" class="modal-body-form">
-              @if (saveError()) {
-                <div class="form-error-banner" style="background:#fee2e2;color:#991b1b;padding:10px 14px;border-radius:8px;font-size:13px;margin-bottom:12px;">
-                  {{ saveError() }}
-                </div>
-              }
-              <div class="form-group">
-                <label>Full Legal Name *</label>
-                <input type="text" [(ngModel)]="newName" name="newName" placeholder="e.g. Maria Teresa Santos, RM" [disabled]="savingMidwife()" required />
-              </div>
-              <div class="form-group">
-                <label>Professional Email *</label>
-                <input type="email" [(ngModel)]="newEmail" name="newEmail" placeholder="maria.santos@lyingincare.ph" [disabled]="savingMidwife()" required />
-              </div>
-              <div class="form-row-two">
+
+            <form (ngSubmit)="saveMidwife()" class="register-form-wrap">
+              <div class="modal-body-form register-form-scroll">
+                @if (saveError()) {
+                  <div class="form-error-banner">
+                    {{ saveError() }}
+                  </div>
+                }
+
+                <div class="form-section-label">Staff Identity & Credentials</div>
                 <div class="form-group">
-                  <label>PRC License Number *</label>
-                  <input type="text" [(ngModel)]="newPrc" name="newPrc" placeholder="0048120" [disabled]="savingMidwife()" required />
+                  <label>Full Legal Name *</label>
+                  <input type="text" [(ngModel)]="newName" name="newName" placeholder="e.g. Maria Teresa Santos, RM" [disabled]="savingMidwife()" required />
                 </div>
                 <div class="form-group">
-                  <label>Mobile Contact</label>
-                  <input type="text" [(ngModel)]="newPhone" name="newPhone" placeholder="0917-555-0192" [disabled]="savingMidwife()" />
+                  <label>Professional Email *</label>
+                  <input type="email" [(ngModel)]="newEmail" name="newEmail" placeholder="maria.santos@lyingincare.ph" [disabled]="savingMidwife()" required />
+                </div>
+                <div class="form-row-two">
+                  <div class="form-group">
+                    <label>PRC License Number *</label>
+                    <input type="text" [(ngModel)]="newPrc" name="newPrc" placeholder="0048120" [disabled]="savingMidwife()" required />
+                  </div>
+                  <div class="form-group">
+                    <label>Mobile Contact</label>
+                    <input type="text" [(ngModel)]="newPhone" name="newPhone" placeholder="0917-555-0192" [disabled]="savingMidwife()" />
+                  </div>
+                </div>
+
+                <div class="form-section-label">Portal Access</div>
+                <div class="form-group">
+                  <label>Initial Account Password *</label>
+                  <input type="text" [(ngModel)]="newPassword" name="newPassword" placeholder="Midwife@2026!" [disabled]="savingMidwife()" required />
+                  <small class="form-field-hint">Assigned credentials for midwife login portal.</small>
                 </div>
               </div>
-              <div class="form-group">
-                <label>Initial Account Password *</label>
-                <input type="text" [(ngModel)]="newPassword" name="newPassword" placeholder="Midwife@2026!" [disabled]="savingMidwife()" required />
-                <small style="color:#7a7189;font-size:11.5px;margin-top:3px;display:block;">Assigned credentials for midwife login portal.</small>
-              </div>
-              <div class="modal-foot">
+
+              <div class="modal-foot register-modal-foot">
                 <button type="button" class="btn-modal-close" [disabled]="savingMidwife()" (click)="showAddModal.set(false)">Cancel</button>
                 <button type="submit" class="btn-modal-accept" [disabled]="savingMidwife()">
                   {{ savingMidwife() ? 'Saving to Database...' : 'Register Midwife' }}
@@ -219,7 +241,7 @@ import { SystemUser, parseTimestamp } from '../models/admin.models';
         <div class="modal-backdrop" (click)="cancelArchiveMidwife()">
           <div class="modal-card modal-confirm-card" (click)="$event.stopPropagation()">
             <div class="confirm-modal-body">
-              <div class="confirm-icon-wrap icon-amber">
+              <div class="confirm-icon-wrap icon-purple">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="confirm-icon">
                   <polyline points="21 8 21 21 3 21 3 8"/>
                   <rect x="1" y="3" width="22" height="5"/>
@@ -247,13 +269,54 @@ import { SystemUser, parseTimestamp } from '../models/admin.models';
                 <button type="button" class="btn-confirm-cancel" (click)="cancelArchiveMidwife()">
                   Cancel
                 </button>
-                <button type="button" class="btn-confirm-danger" (click)="confirmArchiveMidwife()">
+                <button type="button" class="btn-confirm-purple" (click)="confirmArchiveMidwife()">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="btn-icon">
                     <polyline points="21 8 21 21 3 21 3 8"/>
                     <rect x="1" y="3" width="22" height="5"/>
                     <line x1="10" y1="12" x2="14" y2="12"/>
                   </svg>
                   <span>Move to Archives</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      }
+
+      <!-- Deactivate Midwife Confirmation Modal -->
+      @if (deactivatingMidwife(); as mw) {
+        <div class="modal-backdrop" (click)="cancelDeactivateMidwife()">
+          <div class="modal-card modal-confirm-card" (click)="$event.stopPropagation()">
+            <div class="confirm-modal-body">
+              <div class="confirm-icon-wrap icon-rose">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="confirm-icon">
+                  <circle cx="12" cy="12" r="10"/>
+                  <line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/>
+                </svg>
+              </div>
+
+              <h3 class="confirm-title">Deactivate Midwife Account?</h3>
+              <p class="confirm-desc">
+                Are you sure you want to deactivate <strong>{{ mw.displayName || mw.email }}</strong>?
+                This will move their account to <strong>Archives &rarr; Deactivated Accounts</strong> and remove them from the active midwife registry.
+              </p>
+
+              <div class="confirm-target-box">
+                <div class="member-avatar">
+                  {{ getInitials(mw.displayName || mw.email) }}
+                </div>
+                <div class="confirm-target-info">
+                  <strong>{{ mw.displayName || mw.email }}</strong>
+                  <span class="confirm-target-sub">PRC #{{ mw.prcLicense || '0045892' }} &bull; {{ mw.email }}</span>
+                </div>
+              </div>
+
+              <div class="confirm-actions">
+                <button type="button" class="btn-confirm-cancel" (click)="cancelDeactivateMidwife()">
+                  Cancel
+                </button>
+                <button type="button" class="btn-confirm-danger" (click)="confirmDeactivateMidwife()">
+                  Deactivate Account
                 </button>
               </div>
             </div>
@@ -472,42 +535,60 @@ import { SystemUser, parseTimestamp } from '../models/admin.models';
       font-weight: 600;
     }
 
-    .action-btn-group {
+    .row-actions {
       display: inline-flex;
       gap: 6px;
+      justify-content: flex-end;
     }
 
-    .btn-pill-action {
+    .btn-view, .btn-edit-row, .btn-archive-row {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
       padding: 6px 12px;
       border-radius: 999px;
-      border: 1px solid #dfd2f5;
-      background: #ffffff;
-      color: #35164f;
       font-size: 11.5px;
       font-weight: 600;
       cursor: pointer;
       transition: all 0.15s;
     }
 
-    .btn-pill-action:hover {
+    .btn-view {
+      background: #f1ebfa;
+      color: #35164f;
+      border: 1px solid #dfd2f5;
+    }
+
+    .btn-view:hover {
+      background: #35164f;
+      color: #ffffff;
+    }
+
+    .btn-edit-row {
+      background: #ffffff;
+      color: #6b4fa3;
+      border: 1px solid #dfd2f5;
+    }
+
+    .btn-edit-row:hover {
       background: #f4eefb;
-      border-color: #35164f;
     }
 
-    .btn-toggle-off {
-      color: #dc2626;
-      border-color: #fecaca;
-    }
-
-    .btn-archive {
+    .btn-archive-row {
+      background: #ffffff;
       color: #7a7189;
-      border-color: #e5e0ed;
+      border: 1px solid #ebe5f5;
     }
 
-    .btn-archive:hover {
+    .btn-archive-row:hover {
       background: #fee2e2;
       color: #dc2626;
       border-color: #fca5a5;
+    }
+
+    .btn-view svg, .btn-edit-row svg {
+      width: 13px;
+      height: 13px;
     }
 
     .empty-table-cell {
@@ -539,6 +620,100 @@ import { SystemUser, parseTimestamp } from '../models/admin.models';
 
     .modal-card.modal-sm {
       max-width: 460px;
+    }
+
+    .modal-card.modal-register {
+      max-width: 540px;
+      max-height: 90vh;
+      display: flex;
+      flex-direction: column;
+      border: 1px solid #ede3f7;
+    }
+
+    .register-modal-head {
+      background: linear-gradient(135deg, #fbf8fe 0%, #f3ecfc 100%);
+      padding: 20px 24px;
+      border-bottom: 1px solid #ede3f7;
+    }
+
+    .register-head-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .register-head-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: #ede3f7;
+      color: #5b21b6;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .register-head-icon svg {
+      width: 20px;
+      height: 20px;
+    }
+
+    .register-head-left h3 {
+      margin: 0;
+      font-size: 17.5px;
+      font-weight: 800;
+      color: #271442;
+    }
+
+    .register-head-sub {
+      margin: 3px 0 0;
+      font-size: 12.5px;
+      color: #6b4fa3;
+    }
+
+    .register-form-wrap {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .register-form-scroll {
+      overflow-y: auto;
+      padding: 20px 24px;
+    }
+
+    .form-section-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #6b4fa3;
+      padding-bottom: 6px;
+      border-bottom: 1px solid #f0eaf8;
+      margin-top: 4px;
+    }
+
+    .form-error-banner {
+      background: #fee2e2;
+      color: #991b1b;
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      border: 1px solid #fecaca;
+    }
+
+    .form-field-hint {
+      color: #7a7189;
+      font-size: 11.5px;
+      margin-top: 2px;
+      display: block;
+    }
+
+    .register-modal-foot {
+      padding: 16px 24px;
+      background: #faf7fc;
+      border-top: 1px solid #ebe5f5;
     }
 
     .modal-head {
@@ -590,11 +765,18 @@ import { SystemUser, parseTimestamp } from '../models/admin.models';
     }
 
     .form-group input {
-      padding: 9px 12px;
-      border-radius: 8px;
+      padding: 10px 12px;
+      border-radius: 10px;
       border: 1px solid #dcd3eb;
-      font-size: 13px;
+      font-size: 13.5px;
+      color: #271442;
       outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .form-group input:focus {
+      border-color: #6b21a8;
+      box-shadow: 0 0 0 3px rgba(107, 33, 168, 0.12);
     }
 
     .form-row-two {
@@ -664,8 +846,30 @@ import { SystemUser, parseTimestamp } from '../models/admin.models';
       border-bottom-color: #36284e !important;
     }
 
-    :host-context(body.dark-mode) .modal-head h3 {
+    :host-context(body.dark-mode) .modal-head h3,
+    :host-context(body.dark-mode) .register-head-left h3 {
       color: #ffffff !important;
+    }
+
+    :host-context(body.dark-mode) .register-modal-head {
+      background: linear-gradient(135deg, #251c37 0%, #1e172c 100%) !important;
+      border-bottom-color: #36284e !important;
+    }
+
+    :host-context(body.dark-mode) .register-head-icon {
+      background: #36284e !important;
+      color: #c4b5fd !important;
+    }
+
+    :host-context(body.dark-mode) .register-head-sub,
+    :host-context(body.dark-mode) .form-section-label {
+      color: #c4b5fd !important;
+      border-bottom-color: #36284e !important;
+    }
+
+    :host-context(body.dark-mode) .register-modal-foot {
+      background: #191326 !important;
+      border-top-color: #36284e !important;
     }
 
     :host-context(body.dark-mode) .btn-close-modal {
@@ -734,7 +938,7 @@ export class AdminMidwives {
     const st = this.statusFilter();
     const list = this.adminSvc
       .users()
-      .filter((u) => u.role === 'midwife')
+      .filter((u) => u.role === 'midwife' && u.status !== 'inactive')
       .filter((u) => {
         if (st === 'active' && u.status === 'inactive') return false;
         if (st === 'inactive' && u.status !== 'inactive') return false;
@@ -819,6 +1023,27 @@ export class AdminMidwives {
   }
 
   readonly archivingMidwife = signal<SystemUser | null>(null);
+  readonly deactivatingMidwife = signal<SystemUser | null>(null);
+
+  promptDeactivateMidwife(mw: SystemUser): void {
+    if (mw.status === 'inactive') {
+      this.adminSvc.toggleUserStatus(mw);
+      return;
+    }
+    this.deactivatingMidwife.set(mw);
+  }
+
+  confirmDeactivateMidwife(): void {
+    const mw = this.deactivatingMidwife();
+    if (mw) {
+      this.adminSvc.toggleUserStatus(mw);
+      this.deactivatingMidwife.set(null);
+    }
+  }
+
+  cancelDeactivateMidwife(): void {
+    this.deactivatingMidwife.set(null);
+  }
 
   archiveMidwife(mw: SystemUser): void {
     this.archivingMidwife.set(mw);

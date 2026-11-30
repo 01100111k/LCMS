@@ -128,6 +128,12 @@ import { PostpartumRecord, RecordsService } from '../../core/records.service';
                       <button type="button" class="btn-row-action" (click)="viewRecord(r)" title="View Assessment">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
                       </button>
+                      <button type="button" class="btn-row-action btn-edit" (click)="openEditModal(r)" title="Edit Record">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                          <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                          <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                        </svg>
+                      </button>
                       <button type="button" class="btn-row-action btn-archive" (click)="confirmArchive(r)" title="Archive Postpartum Record">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                           <polyline points="21 8 21 21 3 21 3 8"/>
@@ -155,8 +161,8 @@ import { PostpartumRecord, RecordsService } from '../../core/records.service';
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
                 </div>
                 <div>
-                  <h2>Record Postpartum Clinical Checkup</h2>
-                  <p class="modal-subtitle">Document maternal involution, lochia, lactation, mental health, and newborn exam.</p>
+                  <h2>{{ editingRecordId() ? 'Edit Postpartum Visit Record' : 'Record Postpartum Clinical Checkup' }}</h2>
+                  <p class="modal-subtitle">{{ editingRecordId() ? 'Update postpartum maternal assessment, uterine involution, and newborn care.' : 'Document maternal involution, lochia, lactation, mental health, and newborn exam.' }}</p>
                 </div>
               </div>
               <button type="button" class="btn-close-modal" (click)="closeAddModal()" title="Close dialog">✕</button>
@@ -220,6 +226,9 @@ import { PostpartumRecord, RecordsService } from '../../core/records.service';
                         <option value="" disabled>-- Choose mother from registered patients --</option>
                         @for (p of patients(); track p.id) {
                           <option [value]="p.id">{{ p.fullName }} ({{ p.status || 'Active' }})</option>
+                        }
+                        @if (editingRecordId() && !selectedPatientObj()) {
+                          <option [value]="formPatientId">Selected Mother</option>
                         }
                       </select>
                     </div>
@@ -518,7 +527,7 @@ import { PostpartumRecord, RecordsService } from '../../core/records.service';
                   </button>
                 } @else {
                   <button type="button" class="btn-submit" (click)="submitPostpartumRecord()" [disabled]="saving()">
-                    {{ saving() ? 'Saving Postpartum Record...' : 'Save Postpartum Record' }}
+                    {{ saving() ? 'Saving Record...' : (editingRecordId() ? 'Update Postpartum Record' : 'Save Postpartum Record') }}
                   </button>
                 }
               </div>
@@ -604,8 +613,15 @@ import { PostpartumRecord, RecordsService } from '../../core/records.service';
                 </div>
               </div>
 
-              <div class="modal-footer" style="margin-top: 18px;">
+              <div class="modal-footer" style="margin-top: 18px; display: flex; justify-content: space-between; align-items: center;">
                 <button type="button" class="btn-cancel" (click)="viewingRecord.set(null)">Close</button>
+                <button type="button" class="btn-primary-action" (click)="openEditModal(r); viewingRecord.set(null)" style="gap: 6px; padding: 7px 14px; font-size: 0.85rem;">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width: 15px; height: 15px;">
+                    <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                    <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                  </svg>
+                  Edit Record
+                </button>
               </div>
             </div>
           </div>
@@ -942,6 +958,18 @@ import { PostpartumRecord, RecordsService } from '../../core/records.service';
 
     .btn-row-action:hover { background: #ede6f7; }
 
+    .btn-row-action.btn-edit {
+      color: #692996;
+      border-color: #e9d5ff;
+      background: #faf5ff;
+    }
+
+    .btn-row-action.btn-edit:hover {
+      background: #f3e8ff;
+      border-color: #9333ea;
+      color: #4a156b;
+    }
+
     .btn-row-action.btn-archive {
       color: #4a2179;
       border-color: #dfd2f5;
@@ -965,7 +993,7 @@ import { PostpartumRecord, RecordsService } from '../../core/records.service';
 
     /* Modal Confirmation Dialog */
     .modal-confirm-card {
-      max-width: 480px;
+      max-width: 500px;
       width: 100%;
       border-radius: 18px;
       overflow: hidden;
@@ -1014,32 +1042,56 @@ import { PostpartumRecord, RecordsService } from '../../core/records.service';
     }
 
     .confirm-modal-body {
-      padding: 22px 24px;
-      font-size: 14.5px;
+      padding: 22px 24px !important;
+      font-size: 14px;
       line-height: 1.55;
       color: #35254d;
+      text-align: left !important;
+      align-items: stretch !important;
+      gap: 16px !important;
+    }
+
+    .confirm-modal-body p {
+      margin: 0;
     }
 
     .confirm-record-preview {
+      width: 100%;
+      box-sizing: border-box;
       display: flex;
       flex-direction: column;
-      gap: 8px;
-      margin-top: 14px;
-      padding: 12px 14px;
-      background: #fdfcff;
-      border: 1px solid #ede3f7;
+      gap: 10px;
+      margin-top: 0;
+      padding: 14px 16px;
+      background: #faf7fe;
+      border: 1px solid #e9ddf8;
       border-radius: 12px;
     }
 
     .preview-chip {
       display: flex;
       justify-content: space-between;
-      font-size: 12.5px;
-      color: #55476d;
+      align-items: baseline;
+      gap: 20px;
+      font-size: 13px;
+      color: #6b5b84;
+      padding-bottom: 8px;
+      border-bottom: 1px dashed #ece2f8;
+    }
+
+    .preview-chip:last-child {
+      padding-bottom: 0;
+      border-bottom: none;
+    }
+
+    .preview-chip span {
+      flex-shrink: 0;
     }
 
     .preview-chip strong {
       color: #271242;
+      text-align: right;
+      font-weight: 600;
     }
 
     .confirm-modal-footer {
@@ -1841,6 +1893,7 @@ export class PostpartumRecords implements OnInit {
   // Modals
   readonly showAddModal = signal(false);
   readonly viewingRecord = signal<PostpartumRecord | null>(null);
+  readonly editingRecordId = signal<string | null>(null);
   readonly archivingRecord = signal<PostpartumRecord | null>(null);
   readonly archivingBusy = signal(false);
 
@@ -2015,18 +2068,70 @@ export class PostpartumRecords implements OnInit {
   }
 
   openAddModal(): void {
+    this.editingRecordId.set(null);
     this.refreshAttendingMidwife();
     this.currentStep.set(1);
     this.stepError.set('');
+    this.formPatientId = '';
+    this.formVisitStage = '24 Hours Post-delivery';
     this.formVisitDate = new Date().toISOString().split('T')[0];
+    this.formBp = '110/70';
+    this.formTemp = '36.6 °C';
+    this.formPulse = '76 bpm';
+    this.formFundalFirmness = 'Firm and contracted';
+    this.formFundalPosition = '2 fingerbreadths below umbilicus';
+    this.formLochiaType = 'Lochia Rubra (Red)';
+    this.formLochiaAmount = 'Moderate';
+    this.formLochiaOdor = 'Normal / Fleshy';
+    this.formPerineumHealing = 'Healing well / Sutures intact';
+    this.formBreastCondition = 'Soft, colostrum present';
+    this.formFeedingMethod = 'Exclusive Breastfeeding';
+    this.formMaternalMentalState = 'Positive & bonding well';
+    this.formFpCounseling = 'Lactational Amenorrhea Method (LAM) explained; advised on exclusive breastfeeding.';
+    this.formBabyWeightKg = 3.2;
+    this.formCordStumpStatus = 'Clean & dry';
+    this.formJaundiceStatus = 'None';
+    this.formNotes = '';
     const next = new Date();
     next.setDate(next.getDate() + 7);
     this.formNextDate = next.toISOString().split('T')[0];
     this.showAddModal.set(true);
   }
 
+  openEditModal(r: PostpartumRecord): void {
+    this.editingRecordId.set(r.id || null);
+    this.formPatientId = r.patientId || '';
+    this.formVisitStage = r.visitStage || '24 Hours Post-delivery';
+    this.formVisitDate = r.visitDate || new Date().toISOString().split('T')[0];
+    this.formBp = r.maternalBp || '110/70';
+    this.formTemp = r.maternalTemp || '36.6 °C';
+    this.formPulse = r.maternalPulse || '76 bpm';
+    this.formFundalFirmness = r.fundalFirmness || 'Firm and contracted';
+    this.formFundalPosition = r.fundalPosition || '2 fingerbreadths below umbilicus';
+    this.formLochiaType = r.lochiaType || 'Lochia Rubra (Red)';
+    this.formLochiaAmount = r.lochiaAmount || 'Moderate';
+    this.formLochiaOdor = r.lochiaOdor || 'Normal / Fleshy';
+    this.formPerineumHealing = r.perineumHealing || 'Healing well / Sutures intact';
+    this.formBreastCondition = r.breastCondition || 'Soft, colostrum present';
+    this.formFeedingMethod = r.feedingMethod || 'Exclusive Breastfeeding';
+    this.formMaternalMentalState = r.maternalMentalState || 'Positive & bonding well';
+    this.formFpCounseling = r.familyPlanningCounseling || 'Lactational Amenorrhea Method (LAM) explained; advised on exclusive breastfeeding.';
+    this.formBabyWeightKg = r.babyWeightKg ?? 3.2;
+    this.formCordStumpStatus = r.cordStumpStatus || 'Clean & dry';
+    this.formJaundiceStatus = r.jaundiceStatus || 'None';
+    this.formMidwife = r.attendingMidwife || '';
+    this.formNotes = r.clinicalNotes || '';
+    this.formNextDate = r.nextFollowUpDate || '';
+    this.currentStep.set(1);
+    this.stepError.set('');
+    this.showAddModal.set(true);
+  }
+
   closeAddModal(): void {
     this.showAddModal.set(false);
+    this.editingRecordId.set(null);
+    this.currentStep.set(1);
+    this.stepError.set('');
   }
 
   viewRecord(r: PostpartumRecord): void {
@@ -2041,38 +2146,75 @@ export class PostpartumRecords implements OnInit {
     }
 
     const patient = this.patients().find((p) => p.id === this.formPatientId);
-    if (!patient) return;
+    const existingRec = this.records().find((r) => r.id === this.editingRecordId());
+    const patientName = patient?.fullName || existingRec?.patientName || this.viewingRecord()?.patientName || 'Mother';
 
     this.saving.set(true);
     try {
-      await this.recordsSvc.addPostpartum({
-        patientId: patient.id,
-        patientName: patient.fullName,
-        visitStage: this.formVisitStage,
-        visitDate: this.formVisitDate,
-        maternalBp: this.formBp,
-        maternalTemp: this.formTemp,
-        maternalPulse: this.formPulse,
-        fundalFirmness: this.formFundalFirmness,
-        fundalPosition: this.formFundalPosition,
-        lochiaType: this.formLochiaType,
-        lochiaAmount: this.formLochiaAmount,
-        lochiaOdor: this.formLochiaOdor,
-        perineumHealing: this.formPerineumHealing,
-        breastCondition: this.formBreastCondition,
-        feedingMethod: this.formFeedingMethod,
-        maternalMentalState: this.formMaternalMentalState,
-        familyPlanningCounseling: this.formFpCounseling,
-        babyWeightKg: Number(this.formBabyWeightKg) || 3.2,
-        cordStumpStatus: this.formCordStumpStatus,
-        jaundiceStatus: this.formJaundiceStatus,
-        attendingMidwife: this.formMidwife,
-        clinicalNotes: this.formNotes,
-        nextFollowUpDate: this.formNextDate,
-      });
+      const editId = this.editingRecordId();
+      if (editId) {
+        await this.recordsSvc.updatePostpartum(editId, {
+          patientId: this.formPatientId,
+          patientName,
+          visitStage: this.formVisitStage,
+          visitDate: this.formVisitDate,
+          maternalBp: this.formBp,
+          maternalTemp: this.formTemp,
+          maternalPulse: this.formPulse,
+          fundalFirmness: this.formFundalFirmness,
+          fundalPosition: this.formFundalPosition,
+          lochiaType: this.formLochiaType,
+          lochiaAmount: this.formLochiaAmount,
+          lochiaOdor: this.formLochiaOdor,
+          perineumHealing: this.formPerineumHealing,
+          breastCondition: this.formBreastCondition,
+          feedingMethod: this.formFeedingMethod,
+          maternalMentalState: this.formMaternalMentalState,
+          familyPlanningCounseling: this.formFpCounseling,
+          babyWeightKg: Number(this.formBabyWeightKg) || 3.2,
+          cordStumpStatus: this.formCordStumpStatus,
+          jaundiceStatus: this.formJaundiceStatus,
+          attendingMidwife: this.formMidwife,
+          clinicalNotes: this.formNotes,
+          nextFollowUpDate: this.formNextDate,
+        });
 
-      this.closeAddModal();
-      this.triggerToast('Postpartum clinical checkup record saved successfully!');
+        this.closeAddModal();
+        this.triggerToast('Postpartum clinical checkup record updated successfully!');
+      } else {
+        await this.recordsSvc.addPostpartum({
+          patientId: patient!.id,
+          patientName: patient!.fullName,
+          visitStage: this.formVisitStage,
+          visitDate: this.formVisitDate,
+          maternalBp: this.formBp,
+          maternalTemp: this.formTemp,
+          maternalPulse: this.formPulse,
+          fundalFirmness: this.formFundalFirmness,
+          fundalPosition: this.formFundalPosition,
+          lochiaType: this.formLochiaType,
+          lochiaAmount: this.formLochiaAmount,
+          lochiaOdor: this.formLochiaOdor,
+          perineumHealing: this.formPerineumHealing,
+          breastCondition: this.formBreastCondition,
+          feedingMethod: this.formFeedingMethod,
+          maternalMentalState: this.formMaternalMentalState,
+          familyPlanningCounseling: this.formFpCounseling,
+          babyWeightKg: Number(this.formBabyWeightKg) || 3.2,
+          cordStumpStatus: this.formCordStumpStatus,
+          jaundiceStatus: this.formJaundiceStatus,
+          attendingMidwife: this.formMidwife,
+          clinicalNotes: this.formNotes,
+          nextFollowUpDate: this.formNextDate,
+          // Preserve the patient's assigned midwife so admin-created records remain
+          // visible to the correct midwife and are not attributed to the admin's UID.
+          assignedMidwifeId: patient?.assignedMidwifeId || (patient as any)?.midwifeId || null,
+          midwifeId: patient?.assignedMidwifeId || (patient as any)?.midwifeId || null,
+        });
+
+        this.closeAddModal();
+        this.triggerToast('Postpartum clinical checkup record saved successfully!');
+      }
       await this.loadAll();
     } catch {
       alert('Failed to save postpartum record. Please try again.');

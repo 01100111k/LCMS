@@ -136,6 +136,12 @@ import { PrenatalRecord, RecordsService } from '../../core/records.service';
                       <button type="button" class="btn-row-action" (click)="viewRecord(r)" title="View Details">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
                       </button>
+                      <button type="button" class="btn-row-action btn-edit" (click)="openEditModal(r)" title="Edit Record">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                          <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                          <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                        </svg>
+                      </button>
                       <button type="button" class="btn-row-action btn-archive" (click)="confirmArchive(r)" title="Archive Record">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                           <polyline points="21 8 21 21 3 21 3 8"/>
@@ -163,8 +169,8 @@ import { PrenatalRecord, RecordsService } from '../../core/records.service';
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
                 </div>
                 <div>
-                  <h2>Log Prenatal Checkup Record</h2>
-                  <p class="modal-subtitle">Record clinical measurements, maternal vitals, and obstetric assessment.</p>
+                  <h2>{{ editingRecordId() ? 'Edit Prenatal Checkup Record' : 'Log Prenatal Checkup Record' }}</h2>
+                  <p class="modal-subtitle">{{ editingRecordId() ? 'Update clinical measurements, maternal vitals, and obstetric assessment.' : 'Record clinical measurements, maternal vitals, and obstetric assessment.' }}</p>
                 </div>
               </div>
               <button type="button" class="btn-close-modal" (click)="closeAddModal()" title="Close dialog">✕</button>
@@ -228,6 +234,9 @@ import { PrenatalRecord, RecordsService } from '../../core/records.service';
                         <option value="" disabled>-- Choose patient from directory --</option>
                         @for (p of patients(); track p.id) {
                           <option [value]="p.id">{{ p.fullName }} ({{ p.contactNumber || p.email }})</option>
+                        }
+                        @if (editingRecordId() && !selectedPatientObj()) {
+                          <option [value]="formPatientId">Selected Patient</option>
                         }
                       </select>
                     </div>
@@ -514,7 +523,7 @@ import { PrenatalRecord, RecordsService } from '../../core/records.service';
                   </button>
                 } @else {
                   <button type="button" class="btn-submit" (click)="submitPrenatalRecord()" [disabled]="saving()">
-                    {{ saving() ? 'Saving Visit Record...' : 'Save Prenatal Record' }}
+                    {{ saving() ? 'Saving Visit Record...' : (editingRecordId() ? 'Update Prenatal Record' : 'Save Prenatal Record') }}
                   </button>
                 }
               </div>
@@ -599,8 +608,15 @@ import { PrenatalRecord, RecordsService } from '../../core/records.service';
                 </div>
               </div>
 
-              <div class="modal-footer" style="margin-top: 18px;">
+              <div class="modal-footer" style="margin-top: 18px; display: flex; justify-content: space-between; align-items: center;">
                 <button type="button" class="btn-cancel" (click)="viewingRecord.set(null)">Close</button>
+                <button type="button" class="btn-primary-action" (click)="openEditModal(r); viewingRecord.set(null)" style="gap: 6px; padding: 7px 14px; font-size: 0.85rem;">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width: 15px; height: 15px;">
+                    <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                    <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                  </svg>
+                  Edit Record
+                </button>
               </div>
             </div>
           </div>
@@ -943,6 +959,18 @@ import { PrenatalRecord, RecordsService } from '../../core/records.service';
       background: #ede6f7;
     }
 
+    .btn-row-action.btn-edit {
+      color: #692996;
+      border-color: #e9d5ff;
+      background: #faf5ff;
+    }
+
+    .btn-row-action.btn-edit:hover {
+      background: #f3e8ff;
+      border-color: #9333ea;
+      color: #4a156b;
+    }
+
     .btn-row-action.btn-archive {
       color: #4a2179;
       border-color: #dfd2f5;
@@ -969,7 +997,7 @@ import { PrenatalRecord, RecordsService } from '../../core/records.service';
 
     /* Modal Confirmation Dialog */
     .modal-confirm-card {
-      max-width: 480px;
+      max-width: 500px;
       width: 100%;
       border-radius: 18px;
       overflow: hidden;
@@ -1018,32 +1046,56 @@ import { PrenatalRecord, RecordsService } from '../../core/records.service';
     }
 
     .confirm-modal-body {
-      padding: 22px 24px;
-      font-size: 14.5px;
+      padding: 22px 24px !important;
+      font-size: 14px;
       line-height: 1.55;
       color: #35254d;
+      text-align: left !important;
+      align-items: stretch !important;
+      gap: 16px !important;
+    }
+
+    .confirm-modal-body p {
+      margin: 0;
     }
 
     .confirm-record-preview {
+      width: 100%;
+      box-sizing: border-box;
       display: flex;
       flex-direction: column;
-      gap: 8px;
-      margin-top: 14px;
-      padding: 12px 14px;
-      background: #fdfcff;
-      border: 1px solid #ede3f7;
+      gap: 10px;
+      margin-top: 0;
+      padding: 14px 16px;
+      background: #faf7fe;
+      border: 1px solid #e9ddf8;
       border-radius: 12px;
     }
 
     .preview-chip {
       display: flex;
       justify-content: space-between;
-      font-size: 12.5px;
-      color: #55476d;
+      align-items: baseline;
+      gap: 20px;
+      font-size: 13px;
+      color: #6b5b84;
+      padding-bottom: 8px;
+      border-bottom: 1px dashed #ece2f8;
+    }
+
+    .preview-chip:last-child {
+      padding-bottom: 0;
+      border-bottom: none;
+    }
+
+    .preview-chip span {
+      flex-shrink: 0;
     }
 
     .preview-chip strong {
       color: #271242;
+      text-align: right;
+      font-weight: 600;
     }
 
     .confirm-modal-footer {
@@ -1923,6 +1975,7 @@ export class PrenatalRecords implements OnInit {
   // Modal signals
   readonly showAddModal = signal(false);
   readonly viewingRecord = signal<PrenatalRecord | null>(null);
+  readonly editingRecordId = signal<string | null>(null);
 
   // Wizard state
   readonly currentStep = signal(1);
@@ -2135,9 +2188,28 @@ export class PrenatalRecords implements OnInit {
   }
 
   openAddModal(): void {
+    this.editingRecordId.set(null);
     this.currentStep.set(1);
     this.stepError.set('');
+    this.formPatientId = '';
     this.formDate = new Date().toISOString().split('T')[0];
+    this.formGestationalAge = '24 weeks';
+    this.formTrimester = '2nd Trimester';
+    this.formRiskLevel = 'Low risk';
+    this.formBp = '110/70';
+    this.formWeightKg = 58;
+    this.formFundalHeightCm = 24;
+    this.formFhr = 142;
+    this.formFetalPresentation = 'Cephalic';
+    this.formFetalMovement = 'Active / Good';
+    this.formEdema = 'None';
+    this.formUrineProtein = 'Negative';
+    this.formUrineGlucose = 'Negative';
+    this.formHemoglobin = '12.0 g/dL';
+    this.suppFeFolate = true;
+    this.suppCalcium = true;
+    this.suppTetanus = false;
+    this.formNotes = '';
     const next = new Date();
     next.setDate(next.getDate() + 28);
     this.formNextDate = next.toISOString().split('T')[0];
@@ -2145,8 +2217,38 @@ export class PrenatalRecords implements OnInit {
     this.showAddModal.set(true);
   }
 
+  openEditModal(r: PrenatalRecord): void {
+    this.editingRecordId.set(r.id || null);
+    this.formPatientId = r.patientId || '';
+    this.formDate = r.date || new Date().toISOString().split('T')[0];
+    this.formGestationalAge = r.gestationalAge || '24 weeks';
+    this.formTrimester = r.trimester || '2nd Trimester';
+    this.formRiskLevel = r.riskLevel || 'Low risk';
+    this.formBp = r.bp || '110/70';
+    this.formWeightKg = r.weightKg ?? 58;
+    this.formFundalHeightCm = r.fundalHeightCm ?? 24;
+    this.formFhr = r.fetalHeartRateBpm ?? 142;
+    this.formFetalPresentation = r.fetalPresentation || 'Cephalic';
+    this.formFetalMovement = r.fetalMovement || 'Active / Good';
+    this.formEdema = r.edema || 'None';
+    this.formUrineProtein = r.urinalysisProtein || 'Negative';
+    this.formUrineGlucose = r.urinalysisGlucose || 'Negative';
+    this.formHemoglobin = r.hemoglobin || '12.0 g/dL';
+    const supps = r.supplementsGiven || [];
+    this.suppFeFolate = supps.some((s) => s.includes('Ferrous') || s.includes('Folic'));
+    this.suppCalcium = supps.some((s) => s.includes('Calcium'));
+    this.suppTetanus = supps.some((s) => s.includes('Toxoid') || s.includes('TT') || s.includes('Tetanus'));
+    this.formNotes = r.complaintsRiskNotes || '';
+    this.formNextDate = r.nextFollowUpDate || '';
+    this.formMidwife = r.attendingMidwife || '';
+    this.currentStep.set(1);
+    this.stepError.set('');
+    this.showAddModal.set(true);
+  }
+
   closeAddModal(): void {
     this.showAddModal.set(false);
+    this.editingRecordId.set(null);
     this.currentStep.set(1);
     this.stepError.set('');
   }
@@ -2164,7 +2266,9 @@ export class PrenatalRecords implements OnInit {
     }
 
     const patient = this.patients().find((p) => p.id === this.formPatientId);
-    if (!patient) return;
+    const existingRec = this.records().find((r) => r.id === this.editingRecordId());
+    const patientName = patient?.fullName || existingRec?.patientName || this.viewingRecord()?.patientName || 'Patient';
+    const patientContact = patient?.contactNumber || patient?.email || existingRec?.patientContact || '';
 
     this.saving.set(true);
     try {
@@ -2175,33 +2279,68 @@ export class PrenatalRecords implements OnInit {
 
       const gaWeeksNum = parseInt(this.formGestationalAge, 10) || 24;
 
-      await this.recordsSvc.addPrenatal({
-        patientId: patient.id,
-        patientName: patient.fullName,
-        patientContact: patient.contactNumber || patient.email,
-        date: this.formDate,
-        gestationalAge: this.formGestationalAge,
-        gestationalWeeksNum: gaWeeksNum,
-        trimester: this.formTrimester,
-        bp: this.formBp,
-        weightKg: Number(this.formWeightKg) || 55,
-        fundalHeightCm: Number(this.formFundalHeightCm) || 20,
-        fetalHeartRateBpm: Number(this.formFhr) || 140,
-        fetalPresentation: this.formFetalPresentation,
-        fetalMovement: this.formFetalMovement,
-        urinalysisProtein: this.formUrineProtein,
-        urinalysisGlucose: this.formUrineGlucose,
-        hemoglobin: this.formHemoglobin,
-        edema: this.formEdema,
-        riskLevel: this.formRiskLevel,
-        supplementsGiven: supps,
-        complaintsRiskNotes: this.formNotes,
-        attendingMidwife: this.formMidwife,
-        nextFollowUpDate: this.formNextDate,
-      });
+      const editId = this.editingRecordId();
+      if (editId) {
+        await this.recordsSvc.updatePrenatal(editId, {
+          patientId: this.formPatientId,
+          patientName,
+          patientContact,
+          date: this.formDate,
+          gestationalAge: this.formGestationalAge,
+          gestationalWeeksNum: gaWeeksNum,
+          trimester: this.formTrimester,
+          bp: this.formBp,
+          weightKg: Number(this.formWeightKg) || 55,
+          fundalHeightCm: Number(this.formFundalHeightCm) || 20,
+          fetalHeartRateBpm: Number(this.formFhr) || 140,
+          fetalPresentation: this.formFetalPresentation,
+          fetalMovement: this.formFetalMovement,
+          urinalysisProtein: this.formUrineProtein,
+          urinalysisGlucose: this.formUrineGlucose,
+          hemoglobin: this.formHemoglobin,
+          edema: this.formEdema,
+          riskLevel: this.formRiskLevel,
+          supplementsGiven: supps,
+          complaintsRiskNotes: this.formNotes,
+          attendingMidwife: this.formMidwife,
+          nextFollowUpDate: this.formNextDate,
+        });
 
-      this.closeAddModal();
-      this.triggerToast('Prenatal visit record saved successfully and synced with patient portal!');
+        this.closeAddModal();
+        this.triggerToast('Prenatal visit record updated successfully!');
+      } else {
+        await this.recordsSvc.addPrenatal({
+          patientId: patient!.id,
+          patientName: patient!.fullName,
+          patientContact: patient!.contactNumber || patient!.email,
+          date: this.formDate,
+          gestationalAge: this.formGestationalAge,
+          gestationalWeeksNum: gaWeeksNum,
+          trimester: this.formTrimester,
+          bp: this.formBp,
+          weightKg: Number(this.formWeightKg) || 55,
+          fundalHeightCm: Number(this.formFundalHeightCm) || 20,
+          fetalHeartRateBpm: Number(this.formFhr) || 140,
+          fetalPresentation: this.formFetalPresentation,
+          fetalMovement: this.formFetalMovement,
+          urinalysisProtein: this.formUrineProtein,
+          urinalysisGlucose: this.formUrineGlucose,
+          hemoglobin: this.formHemoglobin,
+          edema: this.formEdema,
+          riskLevel: this.formRiskLevel,
+          supplementsGiven: supps,
+          complaintsRiskNotes: this.formNotes,
+          attendingMidwife: this.formMidwife,
+          nextFollowUpDate: this.formNextDate,
+          // Preserve the patient's assigned midwife so admin-created records remain
+          // visible to the correct midwife and are not attributed to the admin's UID.
+          assignedMidwifeId: patient?.assignedMidwifeId || (patient as any)?.midwifeId || null,
+          midwifeId: patient?.assignedMidwifeId || (patient as any)?.midwifeId || null,
+        });
+
+        this.closeAddModal();
+        this.triggerToast('Prenatal visit record saved successfully and synced with patient portal!');
+      }
       await this.loadAll();
     } catch {
       alert('Error saving record. Please try again.');

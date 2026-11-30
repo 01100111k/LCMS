@@ -145,73 +145,101 @@ import { parseTimestamp } from '../models/admin.models';
       <!-- Register Patient Modal -->
       @if (showRegisterModal()) {
         <div class="modal-backdrop" (click)="!submittingPatient() && showRegisterModal.set(false)">
-          <div class="modal-card modal-sm" (click)="$event.stopPropagation()">
-            <div class="modal-head">
-              <h3>Register New Patient</h3>
-              <button type="button" class="btn-close-modal" [disabled]="submittingPatient()" (click)="showRegisterModal.set(false)">&times;</button>
-            </div>
-            <form (ngSubmit)="saveRegisterPatient()" class="modal-body-form">
-              @if (patientError()) {
-                <div class="form-error-banner" style="background:#fee2e2;color:#991b1b;padding:10px 14px;border-radius:8px;font-size:13px;margin-bottom:12px;">
-                  {{ patientError() }}
+          <div class="modal-card modal-register" (click)="$event.stopPropagation()">
+            <div class="modal-head register-modal-head">
+              <div class="register-head-left">
+                <div class="register-head-icon">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+                    <circle cx="8.5" cy="7" r="4"/>
+                    <line x1="20" y1="8" x2="20" y2="14"/>
+                    <line x1="23" y1="11" x2="17" y2="11"/>
+                  </svg>
                 </div>
-              }
-              <div class="form-group">
-                <label>Full Legal Name *</label>
-                <input type="text" [(ngModel)]="newName" name="newName" placeholder="e.g. Maria Teresa Santos" [disabled]="submittingPatient()" required />
+                <div>
+                  <h3>Register New Patient</h3>
+                  <p class="register-head-sub">Add a maternal care profile with immediate patient portal access.</p>
+                </div>
               </div>
-              <div class="form-group">
-                <label>Email Address *</label>
-                <input type="email" [(ngModel)]="newEmail" name="newEmail" placeholder="patient@gmail.com" [disabled]="submittingPatient()" required />
-              </div>
-              <div class="form-group">
-                <label>Contact Phone</label>
-                <input type="text" [(ngModel)]="newPhone" name="newPhone" placeholder="0917-123-4567" [disabled]="submittingPatient()" />
-              </div>
-              <div class="form-group">
-                <label>Residential Address</label>
-                <input type="text" [(ngModel)]="newAddress" name="newAddress" placeholder="e.g. Purok 3, Poblacion 2, Villanueva, Misamis Oriental" [disabled]="submittingPatient()" />
-              </div>
-              <div class="form-row-two">
+              <button type="button" class="btn-close-modal" [disabled]="submittingPatient()" (click)="showRegisterModal.set(false)" aria-label="Close">&times;</button>
+            </div>
+
+            <form (ngSubmit)="saveRegisterPatient()" class="register-form-wrap">
+              <div class="modal-body-form register-form-scroll">
+                @if (patientError()) {
+                  <div class="form-error-banner">
+                    {{ patientError() }}
+                  </div>
+                }
+
+                <div class="form-section-label">Personal & Contact Details</div>
                 <div class="form-group">
-                  <label>Blood Type</label>
-                  <select [(ngModel)]="newBlood" name="newBlood" [disabled]="submittingPatient()">
-                    <option value="O+">O+</option>
-                    <option value="A+">A+</option>
-                    <option value="B+">B+</option>
-                    <option value="AB+">AB+</option>
-                    <option value="O-">O-</option>
+                  <label>Full Legal Name *</label>
+                  <input type="text" [(ngModel)]="newName" name="newName" placeholder="e.g. Maria Teresa Santos" [disabled]="submittingPatient()" required />
+                </div>
+                <div class="form-row-two">
+                  <div class="form-group">
+                    <label>Email Address *</label>
+                    <input type="email" [(ngModel)]="newEmail" name="newEmail" placeholder="patient@gmail.com" [disabled]="submittingPatient()" required />
+                  </div>
+                  <div class="form-group">
+                    <label>Contact Phone</label>
+                    <input type="text" [(ngModel)]="newPhone" name="newPhone" placeholder="0917-123-4567" [disabled]="submittingPatient()" />
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label>Residential Address</label>
+                  <input type="text" [(ngModel)]="newAddress" name="newAddress" placeholder="e.g. Purok 3, Poblacion 2, Villanueva, Misamis Oriental" [disabled]="submittingPatient()" />
+                </div>
+
+                <div class="form-section-label">Obstetric Profile</div>
+                <div class="form-row-two">
+                  <div class="form-group">
+                    <label>Blood Type</label>
+                    <select [(ngModel)]="newBlood" name="newBlood" [disabled]="submittingPatient()">
+                      <option value="O+">O+</option>
+                      <option value="O-">O-</option>
+                      <option value="A+">A+</option>
+                      <option value="A-">A-</option>
+                      <option value="B+">B+</option>
+                      <option value="B-">B-</option>
+                      <option value="AB+">AB+</option>
+                      <option value="AB-">AB-</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label>Gravida / Para</label>
+                    <input type="text" [(ngModel)]="newGravida" name="newGravida" placeholder="G1P0" [disabled]="submittingPatient()" />
+                  </div>
+                </div>
+                <div class="form-row-two">
+                  <div class="form-group">
+                    <label>Gestational Stage</label>
+                    <input type="text" [(ngModel)]="newGestation" name="newGestation" placeholder="e.g. 18 weeks" [disabled]="submittingPatient()" />
+                  </div>
+                  <div class="form-group">
+                    <label>Estimated Due Date</label>
+                    <input type="date" [(ngModel)]="newEdd" name="newEdd" [disabled]="submittingPatient()" />
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label>Risk Assessment</label>
+                  <select [(ngModel)]="newRisk" name="newRisk" [disabled]="submittingPatient()">
+                    <option value="Low risk">Low risk</option>
+                    <option value="Medium risk">Medium risk</option>
+                    <option value="High risk">High risk</option>
                   </select>
                 </div>
+
+                <div class="form-section-label">Portal Access</div>
                 <div class="form-group">
-                  <label>Gravida / Para</label>
-                  <input type="text" [(ngModel)]="newGravida" name="newGravida" placeholder="G1P0" [disabled]="submittingPatient()" />
+                  <label>Patient Portal Password</label>
+                  <input type="text" [(ngModel)]="newPassword" name="newPassword" placeholder="Patient@2026!" [disabled]="submittingPatient()" />
+                  <small class="form-field-hint">Allows patient immediate sign-in to the patient portal.</small>
                 </div>
               </div>
-              <div class="form-row-two">
-                <div class="form-group">
-                  <label>Gestational Stage</label>
-                  <input type="text" [(ngModel)]="newGestation" name="newGestation" placeholder="e.g. 18 weeks" [disabled]="submittingPatient()" />
-                </div>
-                <div class="form-group">
-                  <label>Estimated Due Date</label>
-                  <input type="date" [(ngModel)]="newEdd" name="newEdd" [disabled]="submittingPatient()" />
-                </div>
-              </div>
-              <div class="form-group">
-                <label>Risk Assessment</label>
-                <select [(ngModel)]="newRisk" name="newRisk" [disabled]="submittingPatient()">
-                  <option value="Low risk">Low risk</option>
-                  <option value="Medium risk">Medium risk</option>
-                  <option value="High risk">High risk</option>
-                </select>
-              </div>
-              <div class="form-group">
-                <label>Patient Portal Password</label>
-                <input type="text" [(ngModel)]="newPassword" name="newPassword" placeholder="Patient@2026!" [disabled]="submittingPatient()" />
-                <small style="color:#7a7189;font-size:11.5px;margin-top:3px;display:block;">Allows patient immediate sign-in to the patient portal.</small>
-              </div>
-              <div class="modal-foot">
+
+              <div class="modal-foot register-modal-foot">
                 <button type="button" class="btn-modal-close" [disabled]="submittingPatient()" (click)="showRegisterModal.set(false)">Cancel</button>
                 <button type="submit" class="btn-modal-accept" [disabled]="submittingPatient()">
                   {{ submittingPatient() ? 'Saving to Database...' : 'Register Patient' }}
@@ -342,7 +370,7 @@ import { parseTimestamp } from '../models/admin.models';
         <div class="modal-backdrop" (click)="cancelArchivePatient()">
           <div class="modal-card modal-confirm-card" (click)="$event.stopPropagation()">
             <div class="confirm-modal-body">
-              <div class="confirm-icon-wrap icon-amber">
+              <div class="confirm-icon-wrap icon-purple">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="confirm-icon">
                   <polyline points="21 8 21 21 3 21 3 8"/>
                   <rect x="1" y="3" width="22" height="5"/>
@@ -370,7 +398,7 @@ import { parseTimestamp } from '../models/admin.models';
                 <button type="button" class="btn-confirm-cancel" (click)="cancelArchivePatient()">
                   Cancel
                 </button>
-                <button type="button" class="btn-confirm-danger" (click)="confirmArchivePatient()">
+                <button type="button" class="btn-confirm-purple" (click)="confirmArchivePatient()">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="btn-icon">
                     <polyline points="21 8 21 21 3 21 3 8"/>
                     <rect x="1" y="3" width="22" height="5"/>
@@ -698,6 +726,100 @@ import { parseTimestamp } from '../models/admin.models';
       max-width: 480px;
     }
 
+    .modal-card.modal-register {
+      max-width: 620px;
+      max-height: 90vh;
+      display: flex;
+      flex-direction: column;
+      border: 1px solid #ede3f7;
+    }
+
+    .register-modal-head {
+      background: linear-gradient(135deg, #fbf8fe 0%, #f3ecfc 100%);
+      padding: 20px 24px;
+      border-bottom: 1px solid #ede3f7;
+    }
+
+    .register-head-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .register-head-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: #ede3f7;
+      color: #5b21b6;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .register-head-icon svg {
+      width: 20px;
+      height: 20px;
+    }
+
+    .register-head-left h3 {
+      margin: 0;
+      font-size: 17.5px;
+      font-weight: 800;
+      color: #271442;
+    }
+
+    .register-head-sub {
+      margin: 3px 0 0;
+      font-size: 12.5px;
+      color: #6b4fa3;
+    }
+
+    .register-form-wrap {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .register-form-scroll {
+      overflow-y: auto;
+      padding: 20px 24px;
+    }
+
+    .form-section-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #6b4fa3;
+      padding-bottom: 6px;
+      border-bottom: 1px solid #f0eaf8;
+      margin-top: 4px;
+    }
+
+    .form-error-banner {
+      background: #fee2e2;
+      color: #991b1b;
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      border: 1px solid #fecaca;
+    }
+
+    .form-field-hint {
+      color: #7a7189;
+      font-size: 11.5px;
+      margin-top: 2px;
+      display: block;
+    }
+
+    .register-modal-foot {
+      padding: 16px 24px;
+      background: #faf7fc;
+      border-top: 1px solid #ebe5f5;
+    }
+
     .modal-head {
       display: flex;
       justify-content: space-between;
@@ -741,11 +863,19 @@ import { parseTimestamp } from '../models/admin.models';
     }
 
     .form-group input, .form-group select {
-      padding: 9px 12px;
-      border-radius: 8px;
+      padding: 10px 12px;
+      border-radius: 10px;
       border: 1px solid #dcd3eb;
-      font-size: 13px;
+      font-size: 13.5px;
+      color: #271442;
+      background: #ffffff;
       outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .form-group input:focus, .form-group select:focus {
+      border-color: #6b21a8;
+      box-shadow: 0 0 0 3px rgba(107, 33, 168, 0.12);
     }
 
     .form-row-two {
@@ -819,8 +949,30 @@ import { parseTimestamp } from '../models/admin.models';
       border-bottom-color: #36284e !important;
     }
 
-    :host-context(body.dark-mode) .modal-head h3 {
+    :host-context(body.dark-mode) .modal-head h3,
+    :host-context(body.dark-mode) .register-head-left h3 {
       color: #ffffff !important;
+    }
+
+    :host-context(body.dark-mode) .register-modal-head {
+      background: linear-gradient(135deg, #251c37 0%, #1e172c 100%) !important;
+      border-bottom-color: #36284e !important;
+    }
+
+    :host-context(body.dark-mode) .register-head-icon {
+      background: #36284e !important;
+      color: #c4b5fd !important;
+    }
+
+    :host-context(body.dark-mode) .register-head-sub,
+    :host-context(body.dark-mode) .form-section-label {
+      color: #c4b5fd !important;
+      border-bottom-color: #36284e !important;
+    }
+
+    :host-context(body.dark-mode) .register-modal-foot {
+      background: #191326 !important;
+      border-top-color: #36284e !important;
     }
 
     :host-context(body.dark-mode) .patient-meta-tag {

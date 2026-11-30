@@ -50,6 +50,14 @@ import { ArchiveRecord } from '../models/admin.models';
         <button
           type="button"
           class="subtab-btn"
+          [class.active]="categoryFilter() === 'deactivated'"
+          (click)="categoryFilter.set('deactivated')"
+        >
+          Deactivated Accounts ({{ deactivatedAccounts().length }})
+        </button>
+        <button
+          type="button"
+          class="subtab-btn"
           [class.active]="categoryFilter() === 'user'"
           (click)="categoryFilter.set('user')"
         >
@@ -70,70 +78,132 @@ import { ArchiveRecord } from '../models/admin.models';
         </div>
       </div>
 
-      <!-- Archives Table -->
+      <!-- Archives / Deactivated Table -->
       <div class="table-container">
-        <table class="data-table">
-          <thead>
-            <tr>
-              <th>RECORD NAME</th>
-              <th>CATEGORY</th>
-              <th>IDENTIFIER</th>
-              <th>ARCHIVED DATE</th>
-              <th>REASON</th>
-              <th style="text-align: right;">ACTIONS</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (rec of filteredArchives(); track rec.id) {
+        @if (categoryFilter() === 'deactivated') {
+          <table class="data-table">
+            <thead>
               <tr>
-                <td>
-                  <div class="archive-name-cell">
-                    <div class="archive-icon-circle">
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="21 8 21 21 3 21 3 8"/><rect x="1" y="3" width="22" height="5"/><line x1="10" y1="12" x2="14" y2="12"/></svg>
-                    </div>
-                    <strong>{{ rec.name }}</strong>
-                  </div>
-                </td>
-                <td>
-                  <span class="cat-pill" [ngClass]="'pill-' + rec.category">
-                    {{ rec.category | uppercase }}
-                  </span>
-                </td>
-                <td>
-                  <span class="id-text">{{ rec.identifier }}</span>
-                </td>
-                <td>
-                  <span class="date-text">{{ rec.archivedAt }}</span>
-                </td>
-                <td>
-                  <span class="reason-text">{{ rec.reason }}</span>
-                </td>
-                <td style="text-align: right;">
-                  <div class="action-btn-group">
-                    <button type="button" class="btn-restore" (click)="restoreRecord(rec)">
-                      Restore
-                    </button>
-                    <button type="button" class="btn-purge" (click)="confirmPurge(rec)">
-                      Purge
-                    </button>
-                  </div>
-                </td>
+                <th>ACCOUNT NAME</th>
+                <th>ROLE</th>
+                <th>IDENTIFIER</th>
+                <th>STATUS</th>
+                <th>CONTACT</th>
+                <th style="text-align: right;">ACTIONS</th>
               </tr>
-            } @empty {
+            </thead>
+            <tbody>
+              @for (u of deactivatedAccounts(); track u.id) {
+                <tr>
+                  <td>
+                    <div class="archive-name-cell">
+                      <div class="archive-icon-circle">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                      </div>
+                      <strong>{{ u.displayName || u.email }}</strong>
+                    </div>
+                  </td>
+                  <td>
+                    <span class="cat-pill" [ngClass]="'pill-' + u.role">
+                      {{ u.role | uppercase }}
+                    </span>
+                  </td>
+                  <td>
+                    <span class="id-text">{{ u.prcLicense ? ('PRC #' + u.prcLicense) : u.email }}</span>
+                  </td>
+                  <td>
+                    <span class="cat-pill pill-deactivated">Deactivated</span>
+                  </td>
+                  <td>
+                    <span class="reason-text">{{ u.contactNumber || u.email }}</span>
+                  </td>
+                  <td style="text-align: right;">
+                    <div class="action-btn-group">
+                      <button type="button" class="btn-restore" (click)="adminSvc.toggleUserStatus(u)">
+                        Activate
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="6" class="empty-table-cell">
+                    <div class="empty-archive-box">
+                      <div class="empty-icon-box">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                      </div>
+                      <h3>No Deactivated Accounts</h3>
+                      <p>All active staff and user accounts are currently enabled.</p>
+                    </div>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        } @else {
+          <table class="data-table">
+            <thead>
               <tr>
-                <td colspan="6" class="empty-table-cell">
-                  <div class="empty-archive-box">
-                    <div class="empty-icon-box">
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="21 8 21 21 3 21 3 8"/><rect x="1" y="3" width="22" height="5"/><line x1="10" y1="12" x2="14" y2="12"/></svg>
-                    </div>
-                    <h3>No Archived Records</h3>
-                    <p>There are currently no archived patient or staff records in the facility archive.</p>
-                  </div>
-                </td>
+                <th>RECORD NAME</th>
+                <th>CATEGORY</th>
+                <th>IDENTIFIER</th>
+                <th>ARCHIVED DATE</th>
+                <th>REASON</th>
+                <th style="text-align: right;">ACTIONS</th>
               </tr>
-            }
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              @for (rec of filteredArchives(); track rec.id) {
+                <tr>
+                  <td>
+                    <div class="archive-name-cell">
+                      <div class="archive-icon-circle">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="21 8 21 21 3 21 3 8"/><rect x="1" y="3" width="22" height="5"/><line x1="10" y1="12" x2="14" y2="12"/></svg>
+                      </div>
+                      <strong>{{ rec.name }}</strong>
+                    </div>
+                  </td>
+                  <td>
+                    <span class="cat-pill" [ngClass]="'pill-' + rec.category">
+                      {{ rec.category | uppercase }}
+                    </span>
+                  </td>
+                  <td>
+                    <span class="id-text">{{ rec.identifier }}</span>
+                  </td>
+                  <td>
+                    <span class="date-text">{{ rec.archivedAt }}</span>
+                  </td>
+                  <td>
+                    <span class="reason-text">{{ rec.reason }}</span>
+                  </td>
+                  <td style="text-align: right;">
+                    <div class="action-btn-group">
+                      <button type="button" class="btn-restore" (click)="restoreRecord(rec)">
+                        Restore
+                      </button>
+                      <button type="button" class="btn-purge" (click)="confirmPurge(rec)">
+                        Purge
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="6" class="empty-table-cell">
+                    <div class="empty-archive-box">
+                      <div class="empty-icon-box">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="21 8 21 21 3 21 3 8"/><rect x="1" y="3" width="22" height="5"/><line x1="10" y1="12" x2="14" y2="12"/></svg>
+                      </div>
+                      <h3>No Archived Records</h3>
+                      <p>There are currently no archived patient or staff records in the facility archive.</p>
+                    </div>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        }
       </div>
 
       <!-- Restore Confirmation Modal -->
@@ -141,7 +211,7 @@ import { ArchiveRecord } from '../models/admin.models';
         <div class="modal-backdrop" (click)="cancelRestore()">
           <div class="modal-card modal-confirm-card" (click)="$event.stopPropagation()">
             <div class="confirm-modal-body">
-              <div class="confirm-icon-wrap icon-emerald">
+              <div class="confirm-icon-wrap icon-purple">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="confirm-icon">
                   <polyline points="1 4 1 10 7 10"/>
                   <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/>
@@ -167,7 +237,7 @@ import { ArchiveRecord } from '../models/admin.models';
                 <button type="button" class="btn-confirm-cancel" (click)="cancelRestore()">
                   Cancel
                 </button>
-                <button type="button" class="btn-confirm-success" (click)="executeRestore()">
+                <button type="button" class="btn-confirm-purple" (click)="executeRestore()">
                   Restore Record
                 </button>
               </div>
@@ -389,6 +459,7 @@ import { ArchiveRecord } from '../models/admin.models';
     .pill-patient { background: #fce7f3; color: #be185d; }
     .pill-midwife { background: #dcfce7; color: #15803d; }
     .pill-user { background: #ede8f8; color: #6b21a8; }
+    .pill-deactivated { background: #f3e8ff; color: #6b21a8; }
 
     .id-text, .date-text {
       font-size: 12.5px;
@@ -408,27 +479,34 @@ import { ArchiveRecord } from '../models/admin.models';
     .btn-restore {
       padding: 6px 14px;
       border-radius: 8px;
-      background: #16a34a;
+      background: #5b21b6;
       color: #ffffff;
       border: none;
       font-size: 12px;
       font-weight: 600;
       cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    .btn-restore:hover {
+      background: #4c1d95;
     }
 
     .btn-purge {
       padding: 6px 12px;
       border-radius: 8px;
       background: #ffffff;
-      color: #dc2626;
-      border: 1px solid #fecaca;
+      color: #5b21b6;
+      border: 1px solid #dfd2f5;
       font-size: 12px;
       font-weight: 600;
       cursor: pointer;
+      transition: all 0.15s;
     }
 
     .btn-purge:hover {
-      background: #fee2e2;
+      background: #f4eefb;
+      border-color: #6b4fa3;
     }
 
     .empty-table-cell {
@@ -471,13 +549,54 @@ import { ArchiveRecord } from '../models/admin.models';
       color: #7a7189;
       margin: 0;
     }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 7, 25, 0.55);
+      backdrop-filter: blur(4px);
+      z-index: 1000;
+      display: grid;
+      place-items: center;
+      padding: 16px;
+    }
+
+    .modal-card {
+      background: #ffffff;
+      border-radius: 18px;
+      width: 100%;
+      max-width: 440px;
+      box-shadow: 0 16px 40px rgba(20, 8, 35, 0.2);
+      overflow: hidden;
+    }
+
+    :host-context(body.dark-mode) .modal-card {
+      background: #1e172c !important;
+      border: 1px solid #3b2d55 !important;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7) !important;
+    }
   `],
 })
 export class AdminArchives {
   adminSvc = inject(AdminService);
 
   readonly searchQuery = signal('');
-  readonly categoryFilter = signal<'all' | 'patient' | 'midwife' | 'user'>('all');
+  readonly categoryFilter = signal<'all' | 'patient' | 'midwife' | 'deactivated' | 'user'>('all');
+
+  readonly deactivatedAccounts = computed(() => {
+    const q = this.searchQuery().toLowerCase().trim();
+    return this.adminSvc.users().filter((u) => {
+      if (u.role === 'admin' || u.status !== 'inactive') return false;
+      if (q) {
+        const mName = (u.displayName || '').toLowerCase().includes(q);
+        const mEmail = (u.email || '').toLowerCase().includes(q);
+        const mPrc = (u.prcLicense || '').toLowerCase().includes(q);
+        if (!mName && !mEmail && !mPrc) return false;
+      }
+      return true;
+    });
+  });
 
   readonly filteredArchives = computed(() => {
     const q = this.searchQuery().toLowerCase().trim();

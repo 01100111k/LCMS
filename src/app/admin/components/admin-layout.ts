@@ -4,7 +4,6 @@ import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/rou
 import { AdminService } from '../services/admin.service';
 import { AuthService } from '../../core/auth.service';
 import { NotificationsService } from '../../core/notifications.service';
-
 @Component({
   selector: 'app-admin-layout',
   standalone: true,
@@ -68,7 +67,67 @@ import { NotificationsService } from '../../core/notifications.service';
             <span>Patients</span>
           </a>
 
-          <!-- 4. PENDING APPROVALS (USER MANAGEMENT) -->
+          <!-- 4. PATIENT RECORDS GROUP (Prenatal / Delivery / Postpartum) -->
+          <div class="nav-group">
+            <button
+              type="button"
+              class="nav-btn nav-group-toggle"
+              [class.group-open]="recordsGroupOpen()"
+              [class.group-active]="isRecordsRouteActive()"
+              (click)="toggleRecordsGroup()"
+              aria-label="Toggle Patient Records section"
+            >
+              <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/>
+              </svg>
+              <span>Patient Records</span>
+              <svg class="nav-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="6 9 12 15 18 9"/>
+              </svg>
+            </button>
+
+            @if (recordsGroupOpen()) {
+              <div class="nav-sub-group">
+                <a
+                  routerLink="/admin/records/prenatal"
+                  routerLinkActive="active"
+                  class="nav-btn nav-sub-btn"
+                  (click)="closeMobileMenu()"
+                >
+                  <svg class="nav-icon nav-sub-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+                  </svg>
+                  <span>Prenatal Records</span>
+                </a>
+
+                <a
+                  routerLink="/admin/records/delivery"
+                  routerLinkActive="active"
+                  class="nav-btn nav-sub-btn"
+                  (click)="closeMobileMenu()"
+                >
+                  <svg class="nav-icon nav-sub-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+                  </svg>
+                  <span>Delivery Records</span>
+                </a>
+
+                <a
+                  routerLink="/admin/records/postpartum"
+                  routerLinkActive="active"
+                  class="nav-btn nav-sub-btn"
+                  (click)="closeMobileMenu()"
+                >
+                  <svg class="nav-icon nav-sub-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                  </svg>
+                  <span>Postpartum Records</span>
+                </a>
+              </div>
+            }
+          </div>
+
+          <!-- 5. PENDING APPROVALS (USER MANAGEMENT) -->
           <a
             routerLink="/admin/pending-approvals"
             routerLinkActive="active"
@@ -79,9 +138,6 @@ import { NotificationsService } from '../../core/notifications.service';
               <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><polyline points="17 11 19 13 23 9"/>
             </svg>
             <span>Pending Approvals</span>
-            @if (adminSvc.pendingCount() > 0) {
-              <span class="nav-counter-pill">{{ adminSvc.pendingCount() }}</span>
-            }
           </a>
 
           <!-- 5. ACTIVITY LOGS -->
@@ -472,6 +528,62 @@ import { NotificationsService } from '../../core/notifications.service';
       font-weight: 700;
       padding: 2px 7px;
       border-radius: 999px;
+    }
+
+    /* ---- Patient Records expandable nav group ---- */
+    .nav-group {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    .nav-group-toggle {
+      width: 100%;
+      background: none;
+      border: none;
+      cursor: pointer;
+      text-align: left;
+      justify-content: flex-start;
+    }
+
+    .nav-group-toggle .nav-chevron {
+      width: 14px;
+      height: 14px;
+      flex-shrink: 0;
+      margin-left: auto;
+      transition: transform 0.2s ease;
+      opacity: 0.6;
+    }
+
+    .nav-group-toggle.group-open .nav-chevron {
+      transform: rotate(180deg);
+      opacity: 1;
+    }
+
+    .nav-group-toggle.group-active {
+      background: rgba(255, 255, 255, 0.06);
+      color: #ffffff;
+    }
+
+    .nav-sub-group {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+      padding-left: 8px;
+      border-left: 2px solid rgba(255, 255, 255, 0.1);
+      margin-left: 20px;
+      margin-top: 2px;
+      margin-bottom: 2px;
+    }
+
+    .nav-sub-btn {
+      font-size: 12.5px;
+      padding: 7px 12px;
+    }
+
+    .nav-sub-icon {
+      width: 15px;
+      height: 15px;
     }
 
     /* Footer */
@@ -1263,6 +1375,8 @@ export class AdminLayout implements OnInit, OnDestroy {
   readonly isDarkMode = signal(false);
   readonly showSignOutModal = signal(false);
   readonly notificationsOpen = signal(false);
+  // Patient Records sidebar group — stays open when any records sub-route is active
+  readonly recordsGroupOpen = signal(false);
 
   readonly adminDisplayName = computed(() => this.adminSvc.adminDisplayName());
   readonly adminEmail = computed(() => this.auth.user()?.email || 'admin@lyingincare.ph');
@@ -1285,6 +1399,20 @@ export class AdminLayout implements OnInit, OnDestroy {
       this.isDarkMode.set(savedDark);
       this.applyTheme(savedDark);
     }
+    // Auto-expand Patient Records group if currently on a records route
+    const url = this.router.url || '';
+    if (url.includes('/admin/records/')) {
+      this.recordsGroupOpen.set(true);
+    }
+  }
+
+  isRecordsRouteActive(): boolean {
+    const url = this.router.url || '';
+    return url.includes('/admin/records/');
+  }
+
+  toggleRecordsGroup(): void {
+    this.recordsGroupOpen.update((v) => !v);
   }
 
   toggleNotifications(): void {

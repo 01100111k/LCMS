@@ -1208,6 +1208,11 @@ export class PatientPortal implements OnInit, OnDestroy {
       this.queueTicketUnsub();
       this.queueTicketUnsub = null;
     }
+    if (typeof document !== 'undefined') {
+      document.body.classList.remove('dark-mode');
+      document.documentElement.classList.remove('dark-mode', 'dark-theme');
+      document.documentElement.removeAttribute('data-theme');
+    }
   }
 
   listenToMyQueueTicket(): void {
@@ -2264,13 +2269,5 @@ export class PatientPortal implements OnInit, OnDestroy {
       document.documentElement.removeAttribute('data-theme');
     }
     await this.auth.logout();
-  }
-
-  ngOnDestroy(): void {
-    if (typeof document !== 'undefined') {
-      document.body.classList.remove('dark-mode');
-      document.documentElement.classList.remove('dark-mode', 'dark-theme');
-      document.documentElement.removeAttribute('data-theme');
-    }
   }
 }
