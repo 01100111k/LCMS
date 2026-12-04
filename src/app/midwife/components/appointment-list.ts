@@ -447,11 +447,21 @@ interface CalendarDay {
       @if (selectedAppt(); as a) {
         <div class="modal-backdrop" (click)="closeDetailModal()">
           <div class="modal-card detail-modal-card" (click)="$event.stopPropagation()" role="dialog" aria-modal="true">
-            <!-- Header: Patient Name, Date/Time subtext, Close icon -->
+            <!-- Header: Icon, Patient Name, Date/Time subtext, Close icon -->
             <div class="detail-card-head">
-              <div class="detail-head-info">
-                <h3 class="detail-patient-name" [class.line-through]="a.status === 'completed'">{{ a.patientName }}</h3>
-                <p class="detail-datetime-sub">{{ a.date | date: 'EEEE, MMM d, y' }} · {{ a.time }}</p>
+              <div class="detail-head-left">
+                <div class="detail-head-icon">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+                    <line x1="16" y1="2" x2="16" y2="6"/>
+                    <line x1="8" y1="2" x2="8" y2="6"/>
+                    <line x1="3" y1="10" x2="21" y2="10"/>
+                  </svg>
+                </div>
+                <div class="detail-head-info">
+                  <h3 class="detail-patient-name" [class.line-through]="a.status === 'completed'">{{ a.patientName }}</h3>
+                  <p class="detail-datetime-sub">{{ a.date | date: 'EEEE, MMM d, y' }} &middot; {{ a.time }}</p>
+                </div>
               </div>
               <button type="button" class="btn-detail-x" (click)="closeDetailModal()" title="Close" aria-label="Close">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
@@ -515,22 +525,22 @@ interface CalendarDay {
               </div>
             </div>
 
-            <!-- Bottom Action Buttons: Mark Complete & Close -->
-            <div style="display:flex; gap:10px; margin-top:16px;">
+            <!-- Bottom Action Buttons: Close & Mark Complete -->
+            <div class="detail-modal-footer">
+              <button type="button" class="btn-detail-cancel" (click)="closeDetailModal()">
+                Close
+              </button>
               @if (a.status !== 'completed' && a.status !== 'cancelled') {
                 <button
                   type="button"
+                  class="btn-detail-complete-purple"
                   (click)="markComplete(a)"
                   [disabled]="actionLoading()"
-                  style="flex:1; display:inline-flex; align-items:center; justify-content:center; gap:6px; padding:10px 16px; background:#059669; color:#ffffff; border:none; border-radius:8px; font-weight:600; font-size:13.5px; cursor:pointer;"
                 >
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="width:16px; height:16px;"><polyline points="20 6 9 17 4 12"/></svg>
-                  Mark Complete
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                  <span>Mark Complete</span>
                 </button>
               }
-              <button type="button" class="btn-detail-close-solid" (click)="closeDetailModal()" style="flex:1;">
-                Close
-              </button>
             </div>
           </div>
         </div>
@@ -2126,13 +2136,14 @@ interface CalendarDay {
     .detail-modal-card {
       background: #ffffff;
       border-radius: 20px;
-      padding: 24px 26px 22px;
-      max-width: 410px;
+      padding: 0;
+      max-width: 450px;
       width: 100%;
-      box-shadow: 0 16px 40px rgba(39, 20, 66, 0.16), 0 2px 8px rgba(0, 0, 0, 0.04);
-      border: 1px solid rgba(220, 214, 232, 0.45);
+      box-shadow: 0 20px 45px rgba(39, 20, 66, 0.2), 0 2px 8px rgba(0, 0, 0, 0.04);
+      border: 1px solid #ede3f7;
       display: flex;
       flex-direction: column;
+      overflow: hidden;
       animation: scaleInCard 0.18s cubic-bezier(0.16, 1, 0.3, 1);
     }
 
@@ -2151,42 +2162,70 @@ interface CalendarDay {
       display: flex;
       justify-content: space-between;
       align-items: flex-start;
-      margin-bottom: 16px;
+      gap: 12px;
+      padding: 20px 24px;
+      background: linear-gradient(135deg, #fbf8fe 0%, #f3ecfc 100%);
+      border-bottom: 1px solid #ede3f7;
+    }
+
+    .detail-head-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .detail-head-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: #ede3f7;
+      color: #5b21b6;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .detail-head-icon svg {
+      width: 19px;
+      height: 19px;
     }
 
     .detail-head-info {
       display: flex;
       flex-direction: column;
+      min-width: 0;
     }
 
     .detail-patient-name {
       margin: 0;
-      font-size: 19px;
-      font-weight: 700;
+      font-size: 18px;
+      font-weight: 800;
       color: #271442;
       line-height: 1.25;
       letter-spacing: -0.01em;
     }
 
     .detail-datetime-sub {
-      margin: 4px 0 0;
-      font-size: 13.5px;
-      color: #7b7189;
-      font-weight: 400;
+      margin: 3px 0 0;
+      font-size: 13px;
+      color: #6b4fa3;
+      font-weight: 500;
     }
 
     .btn-detail-x {
-      width: 26px;
-      height: 26px;
-      border-radius: 50%;
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
       border: none;
       background: transparent;
-      color: #8e859b;
+      color: #7a6a91;
       display: flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
       padding: 0;
+      flex-shrink: 0;
       transition: background 0.15s ease, color 0.15s ease;
     }
 
@@ -2196,13 +2235,14 @@ interface CalendarDay {
     }
 
     .btn-detail-x:hover {
-      background: #f4f0fa;
+      background: #e9ddf8;
       color: #271442;
     }
 
     .detail-card-body {
       display: flex;
       flex-direction: column;
+      padding: 18px 24px 20px;
     }
 
     .detail-field-row {
@@ -2210,6 +2250,7 @@ interface CalendarDay {
       justify-content: space-between;
       align-items: center;
       padding: 11px 0;
+      border-bottom: 1px dashed #efe8f8;
     }
 
     .detail-field-label {
@@ -2355,43 +2396,86 @@ interface CalendarDay {
 
     /* Reason block */
     .detail-reason-block {
-      margin-top: 10px;
+      margin-top: 14px;
       display: flex;
       flex-direction: column;
       gap: 8px;
     }
 
     .detail-reason-box {
-      background: #f7f6f9;
+      background: #faf7fe;
+      border: 1px solid #e9ddf8;
       border-radius: 12px;
       padding: 12px 14px;
       font-size: 13.5px;
       color: #271442;
       font-weight: 400;
       line-height: 1.45;
-      min-height: 42px;
+      min-height: 44px;
       display: flex;
       align-items: center;
       word-break: break-word;
     }
 
-    /* Bottom Full-Width Close Button */
-    .btn-detail-close-solid {
-      margin-top: 22px;
-      width: 100%;
-      padding: 13px;
-      background: #361759;
-      color: #ffffff;
-      border: none;
-      border-radius: 12px;
-      font-size: 15px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: background 0.15s ease, transform 0.05s ease;
+    /* Bottom Footer Actions */
+    .detail-modal-footer {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 16px 24px;
+      background: #faf7fc;
+      border-top: 1px solid #ede3f7;
     }
 
-    .btn-detail-close-solid:hover {
-      background: #270f42;
+    .btn-detail-cancel {
+      flex: 1;
+      padding: 10px 16px;
+      border-radius: 10px;
+      border: 1px solid #dcd3eb;
+      background: #ffffff;
+      color: #493b5e;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .btn-detail-cancel:hover {
+      background: #f4eefb;
+      border-color: #6b4fa3;
+    }
+
+    .btn-detail-complete-purple {
+      flex: 1.3;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 10px 16px;
+      background: #5b21b6;
+      color: #ffffff;
+      border: none;
+      border-radius: 10px;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(91, 33, 182, 0.25);
+      transition: background 0.15s ease, transform 0.1s ease;
+    }
+
+    .btn-detail-complete-purple svg {
+      width: 16px;
+      height: 16px;
+    }
+
+    .btn-detail-complete-purple:hover:not(:disabled) {
+      background: #4c1d95;
+      transform: translateY(-1px);
+    }
+
+    .btn-detail-complete-purple:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
     }
 
     .btn-detail-close-solid:active {

@@ -81,6 +81,13 @@ import { NotificationsService } from '../../core/notifications.service';
             <span>Postpartum Records</span>
           </a>
 
+          <a routerLink="/midwife/care-records" routerLinkActive="active" class="nav-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/>
+            </svg>
+            <span>Care Records</span>
+          </a>
+
           <a routerLink="/midwife/journey" routerLinkActive="active" class="nav-item">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
@@ -1314,6 +1321,7 @@ export class MidwifeLayout implements OnInit, OnDestroy {
     if (url.includes('/prenatal')) return 'Prenatal Records';
     if (url.includes('/delivery')) return 'Delivery Records';
     if (url.includes('/postpartum')) return 'Postpartum Records';
+    if (url.includes('/care-records')) return 'Care Records';
     if (url.includes('/journey')) return 'Pregnancy Journey';
     if (url.includes('/library')) return 'Health Library';
     if (url.includes('/reports')) return 'Reports';

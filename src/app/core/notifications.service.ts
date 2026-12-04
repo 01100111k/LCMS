@@ -216,26 +216,34 @@ export class NotificationsService {
       saveToStorage(this.adminStorageKey, adminList);
     }
 
-    // 2. Midwife notifications
+    // 2. Midwife notifications: strictly targeted to the logged-in midwife UID if targetUserId exists
     const midwifeList = allDbNotifs.filter((n) => {
-      if (n.targetUserId && n.targetUserId === uid) return true;
+      if (n.targetUserId) {
+        return n.targetUserId === uid && (n.targetRole === 'midwife' || n.targetRole === 'all' || !n.targetRole);
+      }
       return n.targetRole === 'midwife' || n.targetRole === 'all';
     });
     if (midwifeList.length > 0) {
       this.midwifeNotifications.set(midwifeList);
       saveToStorage(this.midwifeStorageKey, midwifeList);
+    } else if (allDbNotifs.length > 0) {
+      this.midwifeNotifications.set([]);
+      saveToStorage(this.midwifeStorageKey, []);
     }
 
     // 3. Patient notifications: strictly targeted to the logged-in patient UID if targetUserId exists
     const patientList = allDbNotifs.filter((n) => {
       if (n.targetUserId) {
-        return n.targetUserId === uid;
+        return n.targetUserId === uid && (n.targetRole === 'patient' || n.targetRole === 'all' || !n.targetRole);
       }
       return n.targetRole === 'patient' || n.targetRole === 'all';
     });
     if (patientList.length > 0) {
       this.patientNotifications.set(patientList);
       saveToStorage(this.patientStorageKey, patientList);
+    } else if (allDbNotifs.length > 0) {
+      this.patientNotifications.set([]);
+      saveToStorage(this.patientStorageKey, []);
     }
   }
 

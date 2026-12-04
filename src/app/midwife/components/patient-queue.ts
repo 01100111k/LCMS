@@ -53,6 +53,7 @@ export interface QueueTicket {
   appointmentId?: string | null;
   date?: string; // YYYY-MM-DD
   midwifeId?: string | null;
+  midwifeName?: string | null;
   assignedMidwifeId?: string | null;
   createdAt?: any;
   updatedAt?: any;
@@ -2412,22 +2413,6 @@ export class PatientQueue implements OnInit, OnDestroy {
     }
   }
 
-  /**
-   * Audio chime / speech announcement for waiting lobby.
-   */
-  announceTicket(ticketNumber: string, room: string): void {
-    try {
-      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-        window.speechSynthesis.cancel();
-        const msg = `Now calling ticket ${ticketNumber}. Please proceed to ${room}.`;
-        const utterance = new SpeechSynthesisUtterance(msg);
-        utterance.rate = 0.95;
-        utterance.pitch = 1.0;
-        window.speechSynthesis.speak(utterance);
-      }
-    } catch {}
-  }
-
   // ========================================================
   // QUEUE PROGRESSION OPERATIONS
   // ========================================================
@@ -2512,10 +2497,7 @@ export class PatientQueue implements OnInit, OnDestroy {
       // 4. Send official patient notification
       const notified = await this.sendPatientNotification(nextTicket);
 
-      // 5. Audio announcement
-      this.announceTicket(nextTicket.ticketNumber, room);
-
-      // 6. Midwife feedback toast
+      // 5. Midwife feedback toast
       if (notified) {
         this.showToast(`Calling ${nextTicket.ticketNumber} — ${nextTicket.patientName}! (Notification sent to Patient Portal)`);
       } else {
@@ -2596,7 +2578,6 @@ export class PatientQueue implements OnInit, OnDestroy {
       this.saveQueueLocal(updated);
 
       const notified = await this.sendPatientNotification(t);
-      this.announceTicket(t.ticketNumber, room);
 
       if (notified) {
         this.showToast(`Now serving ${t.ticketNumber} (${t.patientName}) · Notification sent!`);
@@ -2642,28 +2623,60 @@ export class PatientQueue implements OnInit, OnDestroy {
         { merge: true }
       );
 
-      // 2. Complete appointment if associated
-      if (t.appointmentId) {
-        updateDoc(doc(db, 'appointments', t.appointmentId), {
-          status: 'completed',
-          updatedAt: serverTimestamp(),
-        }).catch(() => {});
+      // 2. Complete appointment if associated (or matching today's appointment for this patient)
+      const matchedAppt = this.todayAppointments().find((a) =>
+        (t.appointmentId && a.id === t.appointmentId) ||
+        (!t.appointmentId && a.status !== 'completed' && a.status !== 'cancelled' && (
+          (t.patientId && a.patientId === t.patientId) ||
+          (t.patientUid && a.patientId === t.patientUid) ||
+          a.patientName.toLowerCase() === t.patientName.toLowerCase()
+        ))
+      );
+      const apptIdToComplete = t.appointmentId || matchedAppt?.id || null;
+      if (apptIdToComplete) {
+        await this.appointmentsSvc.complete(apptIdToComplete).catch(() =>
+          updateDoc(doc(db, 'appointments', apptIdToComplete), {
+            status: 'completed',
+            completedAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          }).catch(() => {})
+        );
+        this.todayAppointments.update((list) =>
+          list.map((a) => (a.id === apptIdToComplete ? { ...a, status: 'completed' } : a))
+        );
       }
 
-      // Notify completed patient
-      const completedPatientUid = await this.resolvePatientUid(t);
-      if (completedPatientUid) {
-        this.notifSvc.createNotification({
-          title: 'Consultation Completed',
-          message: 'Your consultation has been marked as completed. Thank you!',
-          type: 'patient',
-          targetRole: 'patient',
-          targetUserId: completedPatientUid,
-          patientUid: completedPatientUid,
-          patientName: t.patientName,
-          queueTicketNumber: t.ticketNumber,
-          route: '/patient',
-        }).catch(() => undefined);
+      // Notify patient & midwife when there was no linked appointment (appointmentsSvc.complete handles linked appointments)
+      if (!apptIdToComplete) {
+        const completedPatientUid = await this.resolvePatientUid(t);
+        if (completedPatientUid) {
+          this.notifSvc.createNotification({
+            title: 'Consultation Completed',
+            message: 'Your consultation has been marked as completed. Thank you!',
+            type: 'patient',
+            targetRole: 'patient',
+            targetUserId: completedPatientUid,
+            patientUid: completedPatientUid,
+            patientName: t.patientName,
+            queueTicketNumber: t.ticketNumber,
+            route: '/patient',
+          }).catch(() => undefined);
+        }
+
+        const targetMwUid = t.midwifeId || auth.currentUser?.uid || '';
+        if (targetMwUid) {
+          this.notifSvc.createNotification({
+            title: `Consultation Completed: ${t.patientName}`,
+            message: `${t.patientName}'s consultation (${t.ticketNumber}) has been marked as completed.`,
+            type: 'appointment',
+            targetRole: 'midwife',
+            targetUserId: targetMwUid,
+            patientUid: completedPatientUid || undefined,
+            patientName: t.patientName,
+            queueTicketNumber: t.ticketNumber,
+            route: '/midwife/queue',
+          }).catch(() => undefined);
+        }
       }
 
       // 3. Find next waiting patient to automatically advance
@@ -2689,7 +2702,6 @@ export class PatientQueue implements OnInit, OnDestroy {
 
         // Notify next patient
         const notified = await this.sendPatientNotification(nextCalledTicket);
-        this.announceTicket(nextCalledTicket.ticketNumber, nextRoom);
 
         this.showToast(
           `Ticket ${t.ticketNumber} completed! Automatically calling next: ${nextCalledTicket.ticketNumber} (${nextCalledTicket.patientName})${notified ? ' · Notification sent' : ''}`
@@ -2886,6 +2898,7 @@ export class PatientQueue implements OnInit, OnDestroy {
       appointmentId: a.id,
       date: this.today,
       midwifeId: currentUid,
+      midwifeName: this.auth.userFullName() || this.auth.user()?.displayName || null,
       assignedMidwifeId: currentUid,
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
@@ -2985,6 +2998,13 @@ export class PatientQueue implements OnInit, OnDestroy {
     }
 
     const currentUid = auth.currentUser?.uid || this.auth.user()?.uid || null;
+    const matchedTodayAppt = this.todayAppointments().find((a) =>
+      a.status !== 'completed' && a.status !== 'cancelled' && (
+        (pId && a.patientId === pId) ||
+        (pUid && a.patientId === pUid) ||
+        a.patientName.toLowerCase() === name.toLowerCase()
+      )
+    );
     const nextNum = this.nextTicketNumber();
     const docRef = doc(collection(db, 'queue_tickets'));
     const newTicket: QueueTicket = {
@@ -3001,8 +3021,10 @@ export class PatientQueue implements OnInit, OnDestroy {
       station: this.checkInStation || 'Consultation Room 1',
       bp: this.triageBp || '110/70',
       weight: this.triageWeight || '58 kg',
+      appointmentId: matchedTodayAppt?.id || null,
       date: this.today,
       midwifeId: currentUid,
+      midwifeName: this.auth.userFullName() || this.auth.user()?.displayName || null,
       assignedMidwifeId: currentUid,
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),

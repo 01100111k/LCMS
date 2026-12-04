@@ -11,7 +11,7 @@ import {
   slotsFor,
   todayIso,
 } from '../core/appointments.service';
-import { DeliveryRecord, PostpartumRecord, RecordsService } from '../core/records.service';
+import { CareRecord, DeliveryRecord, PostpartumRecord, RecordsService } from '../core/records.service';
 import { ClinicNotification, NotificationsService } from '../core/notifications.service';
 import { ActivityLogService } from '../core/activity-log.service';
 import { HealthArticle, HEALTH_ARTICLES, HEALTH_CATEGORIES } from '../core/health-library.data';
@@ -41,7 +41,6 @@ export type PatientTab =
   | 'guide'
   | 'notifications'
   | 'followups'
-  | 'contact'
   | 'settings';
 
 export function getTrimesterByAge(ga?: string): string {
@@ -163,7 +162,7 @@ export interface PostpartumModalRecord {
 
 export interface CareRecordItem {
   id: string;
-  type: 'prenatal' | 'delivery' | 'postpartum';
+  type: 'prenatal' | 'delivery' | 'postpartum' | 'care';
   typeLabel: string;
   date: string;
   summary: string;
@@ -291,22 +290,34 @@ export class PatientPortal implements OnInit, OnDestroy {
     date: string;
     appointmentId?: string | null;
     midwifeId?: string | null;
+    midwifeName?: string | null;
     calledTime?: string;
     completedTime?: string;
   } | null>(null);
   readonly queuePosition = signal<number | null>(null);
+  readonly resolvedTicketMidwife = signal<string>('');
+  readonly queueAttendingMidwife = computed(() => {
+    const ticket = this.activeQueueTicket();
+    const raw = (ticket?.midwifeName || this.resolvedTicketMidwife() || '').trim();
+    if (raw) {
+      return raw.toLowerCase().startsWith('midwife') ? raw : `Midwife ${raw}`;
+    }
+    return this.assignedMidwife().name;
+  });
   private queueTicketUnsub: Unsubscribe | null = null;
 
   // Clinical records / visits
   readonly visitsList = signal<PrenatalVisitLog[]>([]);
   readonly deliveryRecords = signal<DeliveryRecord[]>([]);
   readonly postpartumRecords = signal<PostpartumRecord[]>([]);
-  readonly recordCategoryFilter = signal<'all' | 'prenatal' | 'delivery' | 'postpartum'>('all');
+  readonly careRecords = signal<CareRecord[]>([]);
+  readonly recordCategoryFilter = signal<'all' | 'prenatal' | 'delivery' | 'postpartum' | 'care'>('all');
 
   // Dedicated Clinical View Modals
   readonly viewingPrenatalRecord = signal<PrenatalModalRecord | null>(null);
   readonly viewingDeliveryRecord = signal<DeliveryModalRecord | null>(null);
   readonly viewingPostpartumRecord = signal<PostpartumModalRecord | null>(null);
+  readonly viewingCareRecord = signal<CareRecord | null>(null);
 
   // Booking Modal State
   readonly showBookingModal = signal(false);
@@ -383,7 +394,6 @@ export class PatientPortal implements OnInit, OnDestroy {
     guide: 'Health Library',
     notifications: 'Notifications',
     followups: 'Follow-ups',
-    contact: 'Contact My Midwife',
     settings: 'Settings',
   };
 
@@ -886,12 +896,14 @@ export class PatientPortal implements OnInit, OnDestroy {
 
   // Total maternal care records count
   readonly totalCareRecords = computed(() => {
-    return this.visitsList().length + this.deliveryRecords().length + this.postpartumRecords().length;
+    return this.visitsList().length + this.deliveryRecords().length + this.postpartumRecords().length + this.careRecords().length;
   });
 
   // Combined care records list for display
   readonly allCareRecordsCombined = computed<CareRecordItem[]>(() => {
     const combined: CareRecordItem[] = [];
+    const assignedMw = this.assignedMidwife().name;
+    const hasAssignedMw = !!assignedMw && assignedMw !== 'Primary Clinic Midwife';
 
     for (const v of this.visitsList()) {
       combined.push({
@@ -900,7 +912,7 @@ export class PatientPortal implements OnInit, OnDestroy {
         typeLabel: 'Prenatal Checkup',
         date: v.date,
         summary: `GA: ${v.gestationalAge} · BP: ${v.bp} · FHR: ${v.fetalHeartRateBpm} bpm`,
-        midwife: v.midwifeName,
+        midwife: hasAssignedMw ? assignedMw : (v.midwifeName || assignedMw),
         raw: v,
       });
     }
@@ -913,7 +925,7 @@ export class PatientPortal implements OnInit, OnDestroy {
         typeLabel: 'Delivery Record',
         date: dd.deliveryDateTime || dd.deliveryDate || dd.date || this.todayIso,
         summary: `Type: ${dd.deliveryType || 'NSVD'} · Baby: ${dd.babySex || dd.babyGender || dd.sex || 'Infant'} (${dd.birthWeightGrams ? dd.birthWeightGrams + 'g' : 'Normal'})`,
-        midwife: dd.attendingMidwife || this.assignedMidwife().name,
+        midwife: hasAssignedMw ? assignedMw : (dd.attendingMidwife || assignedMw),
         raw: d,
       });
     }
@@ -926,8 +938,26 @@ export class PatientPortal implements OnInit, OnDestroy {
         typeLabel: 'Postpartum Checkup',
         date: pp.visitDate || pp.date || this.todayIso,
         summary: `Stage: ${pp.visitStage || 'Postnatal'} · BP: ${pp.maternalBp || pp.bp || '110/70'} · Lochia: ${pp.lochiaType || 'Normal'}`,
-        midwife: pp.attendingMidwife || this.assignedMidwife().name,
+        midwife: hasAssignedMw ? assignedMw : (pp.attendingMidwife || assignedMw),
         raw: p,
+      });
+    }
+
+    for (const c of this.careRecords()) {
+      const parts: string[] = [];
+      if (c.bloodPressure) parts.push(`BP: ${c.bloodPressure}`);
+      if (c.weightKg) parts.push(`Wt: ${c.weightKg} kg`);
+      if (c.chiefComplaint) parts.push(c.chiefComplaint);
+      else if (c.labOrScanSummary) parts.push(c.labOrScanSummary);
+      else if (c.findings) parts.push(c.findings);
+      combined.push({
+        id: c.id || ('care-' + (c.visitDate || Math.random())),
+        type: 'care',
+        typeLabel: c.recordType,
+        date: c.visitDate || this.todayIso,
+        summary: parts.join(' · ') || 'Clinical Care Visit',
+        midwife: hasAssignedMw ? assignedMw : (c.attendingMidwife || assignedMw),
+        raw: c,
       });
     }
 
@@ -1252,7 +1282,8 @@ export class PatientPortal implements OnInit, OnDestroy {
                   station: data['station'] || 'Consultation Room 1',
                   date: data['date'] || this.todayIso,
                   appointmentId: data['appointmentId'] || null,
-                  midwifeId: data['midwifeId'] || null,
+                  midwifeId: data['midwifeId'] || data['assignedMidwifeId'] || null,
+                  midwifeName: data['midwifeName'] || null,
                   calledTime: data['calledTime'] || data['servingStartTime'] || null,
                   completedTime: data['completedTime'] || null,
                 });
@@ -1262,6 +1293,15 @@ export class PatientPortal implements OnInit, OnDestroy {
             if (myTickets.length > 0) {
               const active = myTickets[myTickets.length - 1];
               this.activeQueueTicket.set(active);
+              if (active.midwifeName) {
+                this.resolvedTicketMidwife.set(active.midwifeName);
+              } else if (active.midwifeId) {
+                this.resolveMidwifeNameById(active.midwifeId).then((name) => {
+                  if (name) this.resolvedTicketMidwife.set(name);
+                });
+              } else {
+                this.resolvedTicketMidwife.set('');
+              }
               if (active.status === 'waiting' && active.midwifeId) {
                 const allWaiting = snap.docs
                   .filter((d) => {
@@ -1359,41 +1399,86 @@ export class PatientPortal implements OnInit, OnDestroy {
       // Load Assigned Midwife info
       const activeProf = this.profile();
       const mwId = activeProf?.assignedMidwifeId || activeProf?.midwifeId || (activeProf as any)?.createdBy;
+      const profMwName = ((activeProf as any)?.assignedMidwifeName || (activeProf as any)?.midwifeName || '').trim();
       if (mwId) {
-        try {
-          const mwSnap = await getDoc(doc(db, 'users', mwId));
-          if (mwSnap.exists()) {
-            const d = mwSnap.data();
-            const mwName = (d['displayName'] || `${d['firstName'] || ''} ${d['lastName'] || ''}`).trim() || 'Midwife';
-            this.assignedMidwife.set({
-              name: mwName.toLowerCase().startsWith('midwife') ? mwName : `Midwife ${mwName}`,
-              email: d['email'] || 'midwife@lyingincare.ph',
-              phone: d['contactNumber'] || '(02) 8123-4567',
-              license: d['prcLicense'] ? `PRC #${d['prcLicense']}` : 'Registered Midwife (RM)',
-              clinicHours: d['clinicHours'] || 'Monday – Saturday: 8:00 AM – 5:00 PM',
-              clinicAddress: d['clinicAddress'] || 'LCMS Maternal Care Wing',
-            });
-          }
-        } catch {
-          // keep clinic defaults
+        const mwData = await this.fetchMidwifeDoc(mwId);
+        if (mwData) {
+          const mwName = (mwData['displayName'] || mwData['fullName'] || `${mwData['firstName'] || ''} ${mwData['lastName'] || ''}`).trim() || profMwName || 'Midwife';
+          this.assignedMidwife.set({
+            name: mwName.toLowerCase().startsWith('midwife') ? mwName : `Midwife ${mwName}`,
+            email: mwData['email'] || 'midwife@lyingincare.ph',
+            phone: mwData['contactNumber'] || '(02) 8123-4567',
+            license: mwData['prcLicense'] ? `PRC #${mwData['prcLicense']}` : 'Registered Midwife (RM)',
+            clinicHours: mwData['clinicHours'] || 'Monday – Saturday: 8:00 AM – 5:00 PM',
+            clinicAddress: mwData['clinicAddress'] || 'LCMS Maternal Care Wing',
+          });
+        } else if (profMwName) {
+          this.assignedMidwife.update((curr) => ({
+            ...curr,
+            name: profMwName.toLowerCase().startsWith('midwife') ? profMwName : `Midwife ${profMwName}`,
+          }));
         }
+      } else if (profMwName) {
+        this.assignedMidwife.update((curr) => ({
+          ...curr,
+          name: profMwName.toLowerCase().startsWith('midwife') ? profMwName : `Midwife ${profMwName}`,
+        }));
       }
 
       // 2. Fetch Appointments for authenticated patient only
       const appts = await this.appointments.listForPatient(uid);
       this.allAppts.set(appts);
 
+      // If assigned midwife is still default, infer from latest appointment's midwife
+      if (this.assignedMidwife().name === 'Primary Clinic Midwife') {
+        const apptWithMw = appts.find((a: any) => a.midwifeId || a.assignedMidwifeId || a.midwifeName);
+        if (apptWithMw) {
+          const apptMwId = (apptWithMw as any).midwifeId || (apptWithMw as any).assignedMidwifeId;
+          const apptMwName = ((apptWithMw as any).midwifeName || '').trim();
+          if (apptMwId) {
+            const mwData = await this.fetchMidwifeDoc(apptMwId);
+            if (mwData) {
+              const mwName = (mwData['displayName'] || mwData['fullName'] || `${mwData['firstName'] || ''} ${mwData['lastName'] || ''}`).trim() || apptMwName;
+              if (mwName) {
+                this.assignedMidwife.update((curr) => ({
+                  ...curr,
+                  name: mwName.toLowerCase().startsWith('midwife') ? mwName : `Midwife ${mwName}`,
+                }));
+              }
+            } else if (apptMwName) {
+              this.assignedMidwife.update((curr) => ({
+                ...curr,
+                name: apptMwName.toLowerCase().startsWith('midwife') ? apptMwName : `Midwife ${apptMwName}`,
+              }));
+            }
+          } else if (apptMwName) {
+            this.assignedMidwife.update((curr) => ({
+              ...curr,
+              name: apptMwName.toLowerCase().startsWith('midwife') ? apptMwName : `Midwife ${apptMwName}`,
+            }));
+          }
+        }
+      }
+
       // 3. Fetch Clinical Visits for authenticated patient only
       await this.loadClinicalVisits(uid);
 
-      // 4. Fetch Delivery & Postpartum Records for authenticated patient only
+      // 4. Fetch Delivery, Postpartum & Care Records for authenticated patient only
       try {
-        const [deliv, postp] = await Promise.all([
+        const profId = this.profile()?.id;
+        const [deliv, postp, careUid, careProf] = await Promise.all([
           this.recordsSvc.listDeliveryForPatient(uid),
           this.recordsSvc.listPostpartumForPatient(uid),
+          this.recordsSvc.listCareRecordsForPatient(uid),
+          profId && profId !== uid ? this.recordsSvc.listCareRecordsForPatient(profId) : Promise.resolve([]),
         ]);
         this.deliveryRecords.set(deliv);
         this.postpartumRecords.set(postp);
+        const careMap = new Map<string, CareRecord>();
+        for (const c of [...careUid, ...careProf]) {
+          careMap.set(c.id || `${c.visitDate}-${c.recordType}`, c);
+        }
+        this.careRecords.set(Array.from(careMap.values()));
       } catch {
         // ignore
       }
@@ -1586,7 +1671,7 @@ export class PatientPortal implements OnInit, OnDestroy {
         supplementsGiven: supps,
         nextFollowUpDate: followUp,
         complaintsRiskNotes: raw.complaintsRiskNotes || raw.notes || 'Normal maternal progression',
-        attendingMidwife: raw.attendingMidwife || raw.midwifeName || item.midwife || 'Licensed Midwife, RM',
+        attendingMidwife: item.midwife || raw.attendingMidwife || raw.midwifeName || 'Licensed Midwife, RM',
       });
       return;
     }
@@ -1603,7 +1688,7 @@ export class PatientPortal implements OnInit, OnDestroy {
         birthWeight: dd.birthWeightGrams ? `${dd.birthWeightGrams} g` : '3,200 g',
         birthLength: dd.birthLengthCm ? `${dd.birthLengthCm} cm` : '50 cm',
         apgarScore: dd.apgar5Min ? `${dd.apgar1Min || 8} / ${dd.apgar5Min} (1 & 5 min)` : '9 / 10',
-        attendingMidwife: dd.attendingMidwife || item.midwife || this.assignedMidwife().name,
+        attendingMidwife: item.midwife || dd.attendingMidwife || this.assignedMidwife().name,
         assistantMidwife: dd.assistantMidwife || 'Clinic Staff Midwife, RM',
         perineumStatus: dd.perineumStatus || 'Intact / 1st Degree (Repaired)',
         bloodLoss: dd.estimatedBloodLossMl ? `${dd.estimatedBloodLossMl} mL` : '250 mL',
@@ -1640,9 +1725,17 @@ export class PatientPortal implements OnInit, OnDestroy {
         cordStumpStatus: pp.cordStumpStatus || 'Clean & dry',
         jaundiceStatus: pp.jaundiceStatus || 'None / Clear sclera',
         familyPlanning: pp.familyPlanningCounseling || 'Lactational Amenorrhea Method (LAM)',
-        attendingMidwife: pp.attendingMidwife || item.midwife || this.assignedMidwife().name,
+        attendingMidwife: item.midwife || pp.attendingMidwife || this.assignedMidwife().name,
         clinicalNotes: pp.clinicalNotes || pp.notes || 'Postpartum recovery progressing normally. Maternal vitals stable and infant feeding well.',
         nextFollowUpDate: pp.nextFollowUpDate || calculateNextFollowUp(pp.visitDate),
+      });
+      return;
+    }
+
+    if (item.type === 'care') {
+      this.viewingCareRecord.set({
+        ...(raw as CareRecord),
+        attendingMidwife: item.midwife || (raw as CareRecord).attendingMidwife,
       });
     }
   }
@@ -1651,6 +1744,25 @@ export class PatientPortal implements OnInit, OnDestroy {
     this.viewingPrenatalRecord.set(null);
     this.viewingDeliveryRecord.set(null);
     this.viewingPostpartumRecord.set(null);
+    this.viewingCareRecord.set(null);
+  }
+
+  private async fetchMidwifeDoc(mwId: string): Promise<Record<string, any> | null> {
+    try {
+      const uSnap = await getDoc(doc(db, 'users', mwId));
+      if (uSnap.exists()) return uSnap.data();
+      const mSnap = await getDoc(doc(db, 'midwives', mwId));
+      if (mSnap.exists()) return mSnap.data();
+    } catch {
+      // ignore
+    }
+    return null;
+  }
+
+  private async resolveMidwifeNameById(mwId: string): Promise<string> {
+    const d = await this.fetchMidwifeDoc(mwId);
+    if (!d) return '';
+    return (d['displayName'] || d['fullName'] || `${d['firstName'] || ''} ${d['lastName'] || ''}`).trim();
   }
 
   getAssignedMidwifeId(): string | null {

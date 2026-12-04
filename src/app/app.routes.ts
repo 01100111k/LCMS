@@ -19,6 +19,7 @@ import {
   Statistics,
   Settings,
 } from './midwife';
+import { CareRecords } from './midwife/components/care-records';
 import { PatientPortal } from './patient';
 import {
   AdminLayout,
@@ -49,6 +50,7 @@ export const routes: Routes = [
       { path: 'records/prenatal', component: PrenatalRecords, title: 'Prenatal Records · Admin Portal' },
       { path: 'records/delivery', component: DeliveryRecords, title: 'Delivery Records · Admin Portal' },
       { path: 'records/postpartum', component: PostpartumRecords, title: 'Postpartum Records · Admin Portal' },
+      { path: 'records/care', component: CareRecords, title: 'Care Records · Admin Portal' },
       { path: 'pending-approvals', component: AdminPendingApprovals, title: 'Pending Approvals · Admin Portal' },
       { path: 'activity-logs', component: AdminActivityLogs, title: 'Activity Logs · Admin Portal' },
       { path: 'archives', component: AdminArchives, title: 'Archives · Admin Portal' },
@@ -75,6 +77,7 @@ export const routes: Routes = [
       { path: 'prenatal', component: PrenatalRecords, title: 'Prenatal Records · Lying-In Care' },
       { path: 'delivery', component: DeliveryRecords, title: 'Delivery Records · Lying-In Care' },
       { path: 'postpartum', component: PostpartumRecords, title: 'Postpartum Records · Lying-In Care' },
+      { path: 'care-records', component: CareRecords, title: 'Care Records · Lying-In Care' },
       { path: 'journey', component: PregnancyJourney, title: 'Pregnancy Journey · Lying-In Care' },
       { path: 'library', component: HealthLibrary, title: 'Health Library · Lying-In Care' },
       { path: 'reports', component: Reports, title: 'Reports · Lying-In Care' },

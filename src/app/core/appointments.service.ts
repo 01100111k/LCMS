@@ -463,6 +463,7 @@ export class AppointmentsService {
   async setStatus(id: string, newStatus: AppointmentStatus): Promise<void> {
     let patientName = '';
     let patientUid = '';
+    let midwifeUid = '';
     let apptDate = '';
     let apptTime = '';
     try {
@@ -476,6 +477,7 @@ export class AppointmentsService {
         apptTime = String(data['time'] || '');
         const curStatus = (data['status'] as AppointmentStatus) || 'scheduled';
         const midwifeId = data['assignedMidwifeId'] || data['midwifeId'] || null;
+        midwifeUid = midwifeId ? String(midwifeId) : '';
         const key = slotKey(apptDate, apptTime, midwifeId);
         const slotRef = doc(db, 'bookedSlots', key);
 
@@ -534,12 +536,29 @@ export class AppointmentsService {
         title,
         message,
         type: 'appointment',
-        route: '/patient/portal',
+        route: '/patient',
         targetUserId: patientUid,
         targetRole: 'patient',
         patientUid,
         patientName,
       }).catch(() => undefined);
+    }
+
+    // Notify midwife when appointment is completed
+    if (newStatus === 'completed') {
+      const targetMwUid = midwifeUid || auth.currentUser?.uid || '';
+      if (targetMwUid) {
+        this.notifSvc.createNotification({
+          title: `Appointment Completed: ${patientName || 'Patient'}`,
+          message: `${patientName || 'Patient'}'s appointment on ${apptDate} at ${formatTime(apptTime)} has been marked as completed.`,
+          type: 'appointment',
+          route: '/midwife/appointments',
+          targetUserId: targetMwUid,
+          targetRole: 'midwife',
+          patientUid: patientUid || undefined,
+          patientName: patientName || undefined,
+        }).catch(() => undefined);
+      }
     }
   }
 

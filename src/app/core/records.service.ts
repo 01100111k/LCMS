@@ -131,6 +131,31 @@ export interface PostpartumRecord {
   createdAt?: any;
 }
 
+export type CareRecordType = 'Consultation' | 'Follow-up' | 'First Trimester Scan' | 'Lab Test';
+
+export interface CareRecord {
+  id?: string;
+  patientId: string;
+  patientName: string;
+  recordType: CareRecordType;
+  visitDate: string; // YYYY-MM-DD
+  attendingMidwife: string;
+  bloodPressure?: string;
+  weightKg?: number;
+  chiefComplaint?: string;
+  findings: string;
+  labOrScanSummary?: string;
+  recommendations?: string;
+  nextFollowUpDate?: string;
+  assignedMidwifeId?: string | null;
+  midwifeId?: string | null;
+  createdBy?: string | null;
+  isArchived?: boolean;
+  archivedAt?: any;
+  createdAt?: any;
+  updatedAt?: any;
+}
+
 @Injectable({ providedIn: 'root' })
 export class RecordsService {
   private activityLog = inject(ActivityLogService);
@@ -138,6 +163,7 @@ export class RecordsService {
   private archivedPrenatalIds = new Set<string>(this.loadArchivedIds('prenatal'));
   private archivedDeliveryIds = new Set<string>(this.loadArchivedIds('delivery'));
   private archivedPostpartumIds = new Set<string>(this.loadArchivedIds('postpartum'));
+  private archivedCareIds = new Set<string>(this.loadArchivedIds('care'));
 
   private loadArchivedIds(category: string): string[] {
     if (typeof localStorage === 'undefined') return [];
@@ -149,10 +175,17 @@ export class RecordsService {
     }
   }
 
-  private persistArchivedId(category: 'prenatal' | 'delivery' | 'postpartum', id: string): void {
+  private persistArchivedId(category: 'prenatal' | 'delivery' | 'postpartum' | 'care', id: string): void {
     if (typeof localStorage === 'undefined') return;
     try {
-      const set = category === 'prenatal' ? this.archivedPrenatalIds : category === 'delivery' ? this.archivedDeliveryIds : this.archivedPostpartumIds;
+      const set =
+        category === 'prenatal'
+          ? this.archivedPrenatalIds
+          : category === 'delivery'
+          ? this.archivedDeliveryIds
+          : category === 'postpartum'
+          ? this.archivedPostpartumIds
+          : this.archivedCareIds;
       set.add(id);
       localStorage.setItem(`lcms_archived_${category}_ids`, JSON.stringify(Array.from(set)));
     } catch {}
@@ -598,6 +631,112 @@ export class RecordsService {
       await deleteDoc(doc(db, 'postpartum_records', id));
     } catch {
       // ignore
+    }
+  }
+
+  // ==================== CARE RECORDS (Consultation, Follow-up, First Trimester Scan, Lab Test) ====================
+  async listCareRecords(): Promise<CareRecord[]> {
+    const currentUid = auth.currentUser?.uid;
+    const role = this.getCurrentRole();
+    let dbList: CareRecord[] = [];
+
+    try {
+      if (role === 'admin') {
+        const snap = await getDocs(collection(db, 'records'));
+        dbList = snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<CareRecord, 'id'>) }));
+      } else if (currentUid) {
+        const map = new Map<string, CareRecord>();
+        try {
+          const q1 = query(collection(db, 'records'), where('assignedMidwifeId', '==', currentUid));
+          const s1 = await getDocs(q1);
+          s1.docs.forEach((d) => map.set(d.id, { id: d.id, ...(d.data() as Omit<CareRecord, 'id'>) }));
+        } catch {}
+        try {
+          const q2 = query(collection(db, 'records'), where('midwifeId', '==', currentUid));
+          const s2 = await getDocs(q2);
+          s2.docs.forEach((d) => map.set(d.id, { id: d.id, ...(d.data() as Omit<CareRecord, 'id'>) }));
+        } catch {}
+        dbList = Array.from(map.values());
+      }
+    } catch {
+      // ignore
+    }
+
+    return dbList
+      .filter((r) => !r.isArchived && (!r.id || !this.archivedCareIds.has(r.id)))
+      .sort((a, b) => (b.visitDate || '').localeCompare(a.visitDate || ''));
+  }
+
+  async listCareRecordsForPatient(patientId: string): Promise<CareRecord[]> {
+    try {
+      const q = query(collection(db, 'records'), where('patientId', '==', patientId));
+      const snap = await getDocs(q);
+      return snap.docs
+        .map((d) => ({ id: d.id, ...(d.data() as Omit<CareRecord, 'id'>) }))
+        .filter((r) => !r.isArchived && (!r.id || !this.archivedCareIds.has(r.id)))
+        .sort((a, b) => (b.visitDate || '').localeCompare(a.visitDate || ''));
+    } catch {
+      const all = await this.listCareRecords();
+      return all.filter((r) => r.patientId === patientId);
+    }
+  }
+
+  async addCareRecord(record: Omit<CareRecord, 'id' | 'createdAt'>): Promise<string> {
+    const currentUid = auth.currentUser?.uid ?? null;
+    const assignedMidwifeId = record.assignedMidwifeId || record.midwifeId || currentUid;
+    const cleanData: any = {};
+    for (const [key, value] of Object.entries(record)) {
+      if (value !== undefined) cleanData[key] = value;
+    }
+    const docRef = await addDoc(collection(db, 'records'), {
+      ...cleanData,
+      assignedMidwifeId,
+      midwifeId: assignedMidwifeId,
+      createdBy: currentUid,
+      createdAt: serverTimestamp(),
+    });
+    this.activityLog.logActivity({
+      userName: record.attendingMidwife || 'Midwife',
+      userRole: 'midwife',
+      targetRecordId: docRef.id,
+      activity: `Care record added (${record.recordType}: ${record.patientName})`,
+    }).catch(() => undefined);
+    return docRef.id;
+  }
+
+  async updateCareRecord(id: string, record: Partial<CareRecord>): Promise<void> {
+    const cleanData: any = {};
+    for (const [key, value] of Object.entries(record)) {
+      if (value !== undefined) cleanData[key] = value;
+    }
+    cleanData.updatedAt = serverTimestamp();
+    await updateDoc(doc(db, 'records', id), cleanData);
+    const role = (this.getCurrentRole() === 'admin' ? 'admin' : 'midwife') as 'admin' | 'midwife';
+    const actorName =
+      this.auth.userFullName() ||
+      auth.currentUser?.displayName ||
+      (role === 'admin' ? 'Administrator' : record.attendingMidwife || 'Midwife');
+    this.activityLog.logActivity({
+      userName: actorName,
+      userRole: role,
+      targetRecordId: id,
+      activity: `Care record updated (${record.recordType || 'Care'}: ${record.patientName || id})`,
+    }).catch(() => undefined);
+  }
+
+  async archiveCareRecord(id: string): Promise<void> {
+    this.persistArchivedId('care', id);
+    try {
+      await updateDoc(doc(db, 'records', id), {
+        isArchived: true,
+        archivedAt: serverTimestamp(),
+      });
+    } catch {
+      try {
+        await deleteDoc(doc(db, 'records', id));
+      } catch {
+        // ignore
+      }
     }
   }
 }
